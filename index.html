@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f1ec">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Анест. Кальк">
+<meta name="description" content="Оффлайн-калькулятор анестезиолога: массы тела, MAC, потоки и расход анестетика, ИВЛ, жидкости и кровопотеря, местные анестетики, дыхательные пути.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" href="assets/icon-192.png">
+<title>Калькулятор анестезиолога</title>
+<style>
+:root {
+  --bg: #f3f1ec; --surface: #fffdf9; --sunken: #f0ede6; --line: #e1dcd1;
+  --text: #1b1d1f; --muted: #6a6e75; --faint: #9a9da3;
+  --accent: #4f3fd6; --accent-soft: #eceafc; --on-accent: #fff;
+  --ok: #16794a; --ok-soft: #e2f3ea; --warn: #9a5b00; --warn-soft: #fbefd6;
+  --danger: #c0352b; --danger-soft: #fbe6e3;
+  --sevo: #8a6400; --sevo-soft: #fdf0bd; --sevo-solid: #f2c230;
+  --des: #1a5fd0; --des-soft: #e1ecfd; --des-solid: #2f7df0;
+  --shadow: 0 1px 2px rgba(40,34,20,.05), 0 6px 20px rgba(40,34,20,.05);
+  --r: 18px; --r-sm: 12px;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --num: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --ag: var(--accent); --ag-soft: var(--accent-soft); --ag-solid: var(--accent); --on-ag: #fff;
+}
+[data-theme="dark"] {
+  --bg: #0f1012; --surface: #191b1e; --sunken: #222529; --line: #2e3237;
+  --text: #f2f0ea; --muted: #a0a4ab; --faint: #6f737a;
+  --accent: #9a90ff; --accent-soft: #26244a; --on-accent: #14122e;
+  --ok: #56c990; --ok-soft: #15301f; --warn: #f0b34a; --warn-soft: #35280f;
+  --danger: #ff8478; --danger-soft: #3a1a17;
+  --sevo: #f4cb45; --sevo-soft: #33290a; --sevo-solid: #f2c230;
+  --des: #78aeff; --des-soft: #12254a; --des-solid: #3d86f5;
+  --shadow: none;
+}
+[data-agent="sevo"] { --ag: var(--sevo); --ag-soft: var(--sevo-soft); --ag-solid: var(--sevo-solid); --on-ag: #2b2000; }
+[data-agent="des"]  { --ag: var(--des);  --ag-soft: var(--des-soft);  --ag-solid: var(--des-solid);  --on-ag: #fff; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--font); background: var(--bg); color: var(--text);
+  line-height: 1.4; min-height: 100dvh;
+  padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .85em; background: var(--sunken); padding: 1px 5px; border-radius: 5px; }
+
+/* ---------- header ---------- */
+.top {
+  position: sticky; top: 0; z-index: 40;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 14px 8px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.top-in { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 8px; }
+.pt-chip {
+  flex: 1; min-width: 0; text-align: left;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  padding: 7px 12px; display: flex; align-items: center; gap: 10px;
+}
+.pt-chip .av {
+  flex: none; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent);
+  display: grid; place-items: center; font-family: var(--num); font-weight: 700; font-size: .9rem;
+}
+.pt-chip .pm { min-width: 0; }
+.pt-chip .p1 { font-family: var(--num); font-weight: 600; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt-chip .p2 { font-size: .72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ibtn {
+  flex: none; width: 44px; height: 44px; border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--line);
+  display: grid; place-items: center;
+}
+.ibtn svg, .nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ibtn:active, .pt-chip:active { transform: scale(.97); }
+
+/* ---------- layout ---------- */
+main { max-width: 760px; margin: 0 auto; padding: 14px 14px 24px; }
+.panel { display: none; }
+.panel.on { display: block; animation: in .18s ease; }
+@keyframes in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .panel.on { animation: none; } }
+h1 { font-family: var(--num); font-size: 1.55rem; font-weight: 700; letter-spacing: -.02em; margin: 4px 2px 12px; }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 16px; margin-bottom: 12px; box-shadow: var(--shadow);
+}
+.card > h2, summary h2 { font-size: .78rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.card > h2 { margin-bottom: 12px; }
+.hint { font-size: .8rem; color: var(--muted); margin-top: 10px; }
+.hint + .hint { margin-top: 6px; }
+.note { border-radius: var(--r-sm); padding: 10px 12px; font-size: .84rem; margin-top: 10px; background: var(--warn-soft); color: var(--warn); }
+.note.danger { background: var(--danger-soft); color: var(--danger); }
+.note.ok { background: var(--ok-soft); color: var(--ok); }
+.note:empty { display: none; }
+
+details.card { padding: 0; }
+details.card > summary {
+  list-style: none; padding: 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer;
+}
+details.card > summary::-webkit-details-marker { display: none; }
+details.card > summary::after {
+  content: ""; width: 9px; height: 9px; flex: none; margin-right: 4px;
+  border-right: 2px solid var(--faint); border-bottom: 2px solid var(--faint);
+  transform: rotate(45deg); transition: transform .15s;
+}
+details.card[open] > summary::after { transform: rotate(-135deg); }
+details.card > .body { padding: 0 16px 16px; }
+summary .sum-val { margin-left: auto; font-family: var(--num); font-weight: 600; font-size: .9rem; color: var(--text); text-transform: none; letter-spacing: 0; }
+
+/* ---------- fields ---------- */
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }
+.fields .wide { grid-column: 1 / -1; }
+@media (max-width: 359px) { .fields { grid-template-columns: 1fr; } }
+.fld > label, .lbl { display: block; font-size: .78rem; color: var(--muted); margin-bottom: 5px; }
+.fi {
+  display: flex; align-items: stretch; height: 48px;
+  background: var(--sunken); border: 1.5px solid transparent; border-radius: var(--r-sm); overflow: hidden;
+}
+.fi:focus-within { border-color: var(--accent); background: var(--surface); }
+.fld.bad .fi { border-color: var(--danger); }
+.fi input {
+  flex: 1; min-width: 0; width: 100%; background: transparent; border: 0; outline: 0;
+  text-align: center; font-family: var(--num); font-size: 1.2rem; font-weight: 600; padding: 0 2px;
+}
+.fi input::placeholder { color: var(--faint); font-weight: 400; }
+.fi .fu { align-self: center; font-size: .78rem; color: var(--muted); padding-right: 4px; white-space: nowrap; }
+.fi .fu-btn { align-self: center; color: var(--accent); font-weight: 600; padding: 6px 6px; border-radius: 8px; background: var(--accent-soft); margin-right: 4px; }
+.st { flex: none; width: 40px; font-size: 1.35rem; font-weight: 400; color: var(--muted); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.st:active { background: var(--line); color: var(--text); }
+
+.seg { display: flex; background: var(--sunken); border-radius: var(--r-sm); padding: 4px; gap: 4px; height: 48px; }
+.seg button { flex: 1; border-radius: 9px; color: var(--muted); font-weight: 600; font-size: .92rem; }
+.seg button.on { background: var(--ag-solid); color: var(--on-ag); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.seg.plain button.on { background: var(--surface); color: var(--text); }
+[data-theme="dark"] .seg.plain button.on { background: #3a3e45; }
+.seg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+@media (max-width: 519px) { .seg-row { grid-template-columns: 1fr; gap: 8px; } }
+
+/* ---------- tiles ---------- */
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tiles.c3 { grid-template-columns: repeat(3, 1fr); }
+@media (min-width: 620px) { .tiles { grid-template-columns: repeat(3, 1fr); } .tiles.c3 { grid-template-columns: repeat(4, 1fr); } }
+.tile { background: var(--sunken); border-radius: var(--r-sm); padding: 10px 12px; min-width: 0; }
+.tile.full { grid-column: 1 / -1; }
+.tile.hl { background: var(--ag-soft); }
+.tile.hl .tv { color: var(--ag); }
+.tile.ok { background: var(--ok-soft); } .tile.ok .tv { color: var(--ok); }
+.tile.warn { background: var(--warn-soft); } .tile.warn .tv { color: var(--warn); }
+.tile.danger { background: var(--danger-soft); } .tile.danger .tv { color: var(--danger); }
+.tl { font-size: .72rem; color: var(--muted); line-height: 1.25; }
+.tv { font-family: var(--num); font-size: 1.45rem; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; line-height: 1.2; margin-top: 2px; overflow-wrap: anywhere; }
+.tv small { font-size: .72rem; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+.ts { font-size: .7rem; color: var(--muted); margin-top: 1px; }
+.tiles.c3 .tv { font-size: 1.2rem; }
+.tiles + .tiles, .fields + .tiles, .tiles + .fields { margin-top: 12px; }
+#t-agent { margin-top: 8px; }
+
+/* ---------- MAC scale ---------- */
+.big { display: flex; align-items: baseline; gap: 8px; margin-top: 14px; }
+.big b { font-family: var(--num); font-size: 2.6rem; font-weight: 700; letter-spacing: -.03em; color: var(--ag); line-height: 1; }
+.big span { font-size: .9rem; color: var(--muted); }
+.scale { position: relative; height: 62px; margin: 30px 6px 0; }
+.scale .bar { position: absolute; left: 0; right: 0; top: 0; height: 12px; border-radius: 6px; background: var(--sunken); overflow: hidden; }
+.scale .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ag-solid); border-radius: 6px; transition: width .2s; }
+.scale .mk { position: absolute; top: -4px; width: 2px; height: 20px; background: var(--text); border-radius: 1px; transform: translateX(-1px); }
+.scale .ml { position: absolute; top: 22px; transform: translateX(-50%); text-align: center; font-size: .68rem; color: var(--muted); line-height: 1.2; white-space: nowrap; }
+.scale .ml b { display: block; font-family: var(--num); font-size: .82rem; color: var(--text); }
+.scale .ptr { position: absolute; top: -24px; transform: translateX(-50%); font-family: var(--num); font-weight: 700; font-size: .78rem; color: var(--on-ag); background: var(--ag-solid); padding: 1px 7px; border-radius: 8px; white-space: nowrap; transition: left .2s; }
+.scale .ptr::after { content: ""; position: absolute; left: 50%; bottom: -4px; width: 8px; height: 8px; background: inherit; transform: translateX(-50%) rotate(45deg); }
+
+/* ---------- tables ---------- */
+.tw { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -16px; padding: 0 16px; }
+table { width: 100%; border-collapse: collapse; font-size: .8rem; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: -16px; background: var(--surface); padding-left: 16px; }
+th { color: var(--muted); font-weight: 500; font-size: .7rem; vertical-align: bottom; line-height: 1.2; }
+td { font-family: var(--num); font-weight: 500; }
+tr.me td { background: var(--ag-soft); color: var(--ag); font-weight: 700; }
+tr.me td:first-child { background: var(--ag-soft); }
+tr:last-child td { border-bottom: 0; }
+
+/* ---------- chips / buttons ---------- */
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.chip { padding: 8px 12px; border-radius: 999px; background: var(--sunken); font-size: .84rem; font-weight: 600; min-height: 40px; font-family: var(--num); }
+.chip small { font-weight: 500; color: var(--muted); }
+.chip.on { background: var(--accent); color: var(--on-accent); }
+.chip.on small { color: inherit; opacity: .8; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: var(--r-sm); font-weight: 600; font-size: .92rem; background: var(--sunken); }
+.btn.pri { background: var(--accent); color: var(--on-accent); }
+.btn.del { color: var(--danger); background: var(--danger-soft); }
+.btn.sm { min-height: 36px; padding: 0 12px; font-size: .82rem; }
+.btn:active, .chip:active { transform: scale(.97); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+/* ---------- lists (LA, formulas) ---------- */
+.li { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.li:last-child { border-bottom: 0; padding-bottom: 0; }
+.li:first-child { padding-top: 0; }
+.li .n { font-weight: 600; font-size: .95rem; }
+.li .d { font-size: .76rem; color: var(--muted); margin-top: 2px; }
+.li .v { text-align: right; flex: none; font-family: var(--num); font-weight: 700; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.li .v small { font-size: .72rem; font-weight: 500; color: var(--muted); }
+.li .v .d { font-family: var(--font); font-weight: 400; }
+.fx { background: var(--sunken); border-radius: var(--r-sm); padding: 12px; margin-bottom: 8px; }
+.fx .top-r { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.fx .n { font-weight: 600; }
+.fx .v { font-family: var(--num); font-weight: 700; font-size: 1.3rem; color: var(--accent); white-space: nowrap; }
+.fx .v small { font-size: .72rem; color: var(--muted); font-weight: 500; }
+.fx .e { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .78rem; color: var(--muted); margin-top: 4px; word-break: break-all; }
+.fx .d { font-size: .8rem; color: var(--muted); margin-top: 4px; }
+textarea, .tin {
+  width: 100%; background: var(--sunken); border: 1.5px solid transparent; border-radius: var(--r-sm);
+  padding: 12px; outline: 0; font-size: 1rem;
+}
+textarea { min-height: 120px; resize: vertical; display: block; }
+textarea:focus, .tin:focus { border-color: var(--accent); background: var(--surface); }
+
+/* ---------- bottom nav ---------- */
+.nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border-top: 1px solid var(--line);
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+}
+.nav-in { max-width: 760px; margin: 0 auto; display: flex; }
+.nav button { flex: 1; min-width: 0; padding: 6px 2px 4px; border-radius: 12px; color: var(--faint); display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .66rem; font-weight: 600; }
+.nav button.on { color: var(--accent); }
+.nav button.on svg { stroke-width: 2.2; }
+.nav button:active { background: var(--sunken); }
+
+/* ---------- sheet & toast ---------- */
+.sheet-bg { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.45); display: none; align-items: flex-end; justify-content: center; }
+.sheet-bg.on { display: flex; }
+.sheet {
+  background: var(--surface); width: 100%; max-width: 560px; max-height: 90dvh; overflow-y: auto;
+  border-radius: 22px 22px 0 0; padding: 10px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  animation: up .22s ease;
+}
+@keyframes up { from { transform: translateY(40px); opacity: 0; } }
+.sheet::before { content: ""; display: block; width: 38px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 14px; }
+.sheet h3 { font-family: var(--num); font-size: 1.2rem; margin-bottom: 4px; }
+.sheet .lbl { margin-top: 12px; }
+.sheet .prev { margin-top: 12px; font-size: .88rem; color: var(--muted); }
+.sheet .prev b { font-family: var(--num); color: var(--accent); font-size: 1.1rem; }
+.sheet p { font-size: .9rem; color: var(--muted); margin-top: 8px; }
+.toast {
+  position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(20px);
+  z-index: 90; background: var(--text); color: var(--bg); border-radius: 14px; padding: 10px 10px 10px 16px;
+  display: flex; align-items: center; gap: 12px; font-size: .9rem; opacity: 0; pointer-events: none; transition: .2s; white-space: normal; width: max-content; max-width: calc(100vw - 24px);
+}
+.toast.on { opacity: 1; transform: translateX(-50%); pointer-events: auto; }
+.toast button { color: var(--bg); font-weight: 700; padding: 6px 10px; border-radius: 9px; background: color-mix(in srgb, var(--bg) 18%, transparent); }
+.foot { text-align: center; font-size: .74rem; color: var(--faint); padding: 8px 16px 0; }
+
+/* ---------- v3 ---------- */
+[hidden] { display: none !important; }
+.tiles:empty { display: none; }
+button.li { width: 100%; text-align: left; font: inherit; color: inherit; border-radius: 10px; }
+button.li:active { background: var(--sunken); }
+.li.lg { align-items: center; }
+.li .x { flex: none; width: 36px; height: 36px; font-size: 1.4rem; color: var(--faint); border-radius: 10px; }
+.li .x:active { background: var(--sunken); }
+.li .btn.sm { flex: none; }
+.li .d.warn { color: var(--warn); font-weight: 600; }
+.note.due { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-top: 0; margin-bottom: 8px; }
+.note.due button { flex: none; width: 32px; height: 32px; font-size: 1.3rem; color: inherit; }
+.nav button { position: relative; }
+.nav button.dot::after { content: ""; position: absolute; top: 5px; left: calc(50% + 8px); width: 10px; height: 10px; border-radius: 50%; background: var(--danger); border: 2px solid var(--surface); }
+.big #dr-vol { margin-left: auto; font-family: var(--num); font-weight: 700; font-size: 1.3rem; color: var(--text); }
+.tm { font-family: var(--num); font-size: 2.6rem; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1; }
+.pre { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .8rem; }
+#print-sum { display: none; }
+@media print {
+  body > *:not(#print-sum) { display: none !important; }
+  #print-sum { display: block; white-space: pre-wrap; font: 12pt/1.5 ui-monospace, Menlo, monospace; color: #000; }
+  html, body { background: #fff !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <button class="pt-chip" id="pt-chip" aria-label="Данные пациента">
+      <span class="av" id="pt-av">М</span>
+      <span class="pm"><span class="p1" id="pt-1"></span><br><span class="p2" id="pt-2"></span></span>
+    </button>
+    <button class="ibtn" id="btn-theme" aria-label="Светлая / тёмная тема">
+      <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>
+    </button>
+    <button class="ibtn" id="btn-reset" aria-label="Новый пациент — сбросить поля">
+      <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <!-- ================= ПАЦИЕНТ ================= -->
+  <section class="panel" id="p-patient">
+    <h1>Пациент</h1>
+    <div class="card">
+      <div class="fields">
+        <div class="wide">
+          <span class="lbl">Пол</span>
+          <div class="seg" id="seg-sex"><button data-v="m">Мужской</button><button data-v="f">Женский</button></div>
+        </div>
+        <div data-f="age" class="wide"></div>
+        <div data-f="height"></div>
+        <div data-f="weight"></div>
+      </div>
+      <p class="hint">Данные сохраняются на устройстве и используются во всех разделах.</p>
+    </div>
+    <div class="card">
+      <h2>Массы тела</h2>
+      <div class="tiles" id="t-body"></div>
+      <div class="note" id="n-body"></div>
+    </div>
+    <details class="card">
+      <summary><h2>Другие формулы</h2></summary>
+      <div class="body">
+        <div class="tiles" id="t-body2"></div>
+        <p class="hint">IBW Devine: ♂ 50 + 2,3×(дюймы−60), ♀ 45,5 + 2,3×(дюймы−60). ABW = IBW + 0,4×(факт − IBW). Безжировая масса (FFM) — Janmahasatian 2005: ♂ 9270·w/(6680+216·ИМТ), ♀ 9270·w/(8780+244·ИМТ). LBM James: ♂ 1,1w − 128(w/h)², ♀ 1,07w − 148(w/h)². ППТ — Mosteller.</p>
+      </div>
+    </details>
+    <div class="card">
+      <h2>Сохранённые пациенты</h2>
+      <div id="pt-list"></div>
+      <div class="row"><button class="btn pri" id="pt-save">Сохранить текущего</button><button class="btn" id="btn-export">Сводка / экспорт</button></div>
+      <p class="hint">Сохраняются поля и журнал доз. Не вводите ФИО: всё хранится только на этом устройстве.</p>
+    </div>
+  </section>
+
+  <!-- ================= ГАЗЫ ================= -->
+  <section class="panel" id="p-gas">
+    <h1>Ингаляционные анестетики</h1>
+    <div class="seg-row">
+      <div class="seg" id="seg-agent"><button data-v="sevo">Севофлуран</button><button data-v="des">Десфлуран</button></div>
+      <div class="seg plain" id="seg-carrier"><button data-v="o2">O₂ / воздух</button><button data-v="n2o">65% N₂O</button></div>
+    </div>
+    <div class="card">
+      <h2 id="h-mac">MAC</h2>
+      <div class="tiles" id="t-mac"></div>
+      <div class="note" id="n-mac"></div>
+    </div>
+    <div class="card">
+      <h2>Что на мониторе: Et → доля MAC</h2>
+      <div class="fields"><div data-f="et" class="wide"></div></div>
+      <div class="big"><b id="mac-frac">—</b><span id="mac-frac-s">введите Et, %</span></div>
+      <div class="scale" id="scale"></div>
+    </div>
+    <details class="card">
+      <summary><h2 id="h-table">Полная таблица</h2></summary>
+      <div class="body">
+        <div class="tw"><table id="tbl-mac"></table></div>
+        <p class="hint" id="hint-table"></p>
+      </div>
+    </details>
+    <div class="card">
+      <h2>Поток свежего газа</h2>
+      <div class="fields">
+        <div data-f="fgf"></div>
+        <div data-f="fio2"></div>
+        <div data-f="vap"></div>
+        <div data-f="duration"></div>
+      </div>
+      <div class="tiles" id="t-flow"></div>
+      <div class="note" id="n-flow"></div>
+      <div class="tiles" id="t-agent"></div>
+      <p class="hint" id="hint-flow"></p>
+    </div>
+    <details class="card">
+      <summary><h2>Сравнение потоков</h2></summary>
+      <div class="body">
+        <div class="tw"><table id="tbl-flow"></table></div>
+        <p class="hint">За указанную длительность при текущих FiO₂ и концентрации на испарителе.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ================= ДОЗЫ ================= -->
+  <section class="panel" id="p-dose">
+    <h1>Дозы</h1>
+    <div class="seg plain" id="seg-dose" style="margin-bottom:12px"><button data-v="bolus">Болюсы</button><button data-v="em">Экстренные</button><button data-v="log">Журнал</button></div>
+    <div id="due"></div>
+    <div id="d-bolus">
+      <p class="hint" style="margin:0 2px 10px" id="d-mass"></p>
+      <div class="note">Справочные дозы. Сверяйте с протоколом отделения и инструкцией препарата — диапазоны и концентрации можно править в карточке препарата.</div>
+      <div id="dl-bolus" style="margin-top:12px"></div>
+    </div>
+    <div id="d-em">
+      <div class="note danger">Дозы ориентировочные — в экстренной ситуации действуйте по актуальному протоколу (СЛР, анафилаксия, злокачественная гипертермия).</div>
+      <div class="card" style="margin-top:12px" id="dl-em"></div>
+      <div class="card"><h2>Дефибрилляция</h2><div class="tiles" id="t-defib"></div></div>
+    </div>
+    <div id="d-log">
+      <div class="card">
+        <h2>Время анестезии</h2>
+        <div class="tm" id="tm">—</div>
+        <p class="hint" id="tm-s"></p>
+        <div class="row" id="tm-btns"></div>
+      </div>
+      <div class="card">
+        <h2>Событие</h2>
+        <input class="tin" id="ev-text" placeholder="Например: разрез" maxlength="60">
+        <div class="chips" id="ev-chips"><button class="chip" data-ev="Индукция">Индукция</button><button class="chip" data-ev="Интубация">Интубация</button><button class="chip" data-ev="Разрез">Разрез</button><button class="chip" data-ev="Конец операции">Конец операции</button><button class="chip" data-ev="Экстубация">Экстубация</button></div>
+        <div class="row"><button class="btn" id="ev-add">Записать событие</button></div>
+      </div>
+      <div class="card">
+        <h2>Записи</h2>
+        <div id="log-list"></div>
+        <div class="row"><button class="btn" id="log-copy">Копировать журнал</button><button class="btn del" id="log-clear">Очистить</button></div>
+      </div>
+      <div class="card"><h2>Итого по препаратам</h2><div id="log-tot"></div><p class="hint">Доза на кг — по фактической массе.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= ИВЛ ================= -->
+  <section class="panel" id="p-vent">
+    <h1>Вентиляция</h1>
+    <div class="card">
+      <h2>Дыхательный объём</h2>
+      <div class="chips" id="vt-chips" style="margin-top:0"></div>
+      <div class="fields" style="margin-top:12px">
+        <div data-f="vtMlkg"></div>
+        <div data-f="rr"></div>
+      </div>
+      <div class="tiles" id="t-vent"></div>
+      <div class="note" id="n-vent"></div>
+    </div>
+    <div class="card">
+      <h2>Давления</h2>
+      <div class="fields">
+        <div data-f="peep"></div>
+        <div data-f="pplat"></div>
+      </div>
+      <div class="tiles" id="t-press"></div>
+      <p class="hint">ΔP = Pplat − PEEP, цель ≤ 15 см H₂O; Pplat ≤ 30 см H₂O. Cstat = VT / ΔP. PBW (ARDSNet): ♂ 50 + 0,91×(см − 152,4), ♀ 45,5 + 0,91×(см − 152,4).</p>
+    </div>
+    <div class="card">
+      <h2>Безопасное апноэ (оценка)</h2>
+      <span class="lbl">Преоксигенация — FeO₂ на выдохе</span>
+      <div class="seg plain" id="seg-fe"><button data-v="0.9">90%</button><button data-v="0.8">80%</button><button data-v="0.7">70%</button></div>
+      <span class="lbl" style="margin-top:12px">Потребление O₂ относительно расчётного</span>
+      <div class="seg plain" id="seg-vk"><button data-v="1">×1</button><button data-v="1.25">×1,25</button><button data-v="1.5">×1,5</button></div>
+      <div class="tiles" id="t-apnea" style="margin-top:12px"></div>
+      <p class="hint" id="hint-apnea"></p>
+    </div>
+  </section>
+
+  <!-- ================= ЖИДКОСТИ ================= -->
+  <section class="panel" id="p-fluid">
+    <h1>Жидкости и кровь</h1>
+    <div class="card">
+      <h2>Поддерживающая инфузия (4-2-1)</h2>
+      <div class="fields"><div data-f="fastH" class="wide"></div></div>
+      <div class="tiles" id="t-fluid"></div>
+      <p class="hint">4 мл/кг/ч на первые 10 кг, 2 — на вторые 10, далее 1 мл/кг/ч. Дефицит голодания = поддержка × часы; обычно возмещают частично и по клинике.</p>
+    </div>
+    <div class="card">
+      <h2>Допустимая кровопотеря</h2>
+      <div class="fields">
+        <div data-f="hct0"></div>
+        <div data-f="hctMin"></div>
+      </div>
+      <div class="tiles" id="t-blood"></div>
+      <p class="hint" id="hint-blood"></p>
+    </div>
+    <details class="card">
+      <summary><h2>Электролиты и КОС</h2></summary>
+      <div class="body">
+        <div class="fields">
+          <div data-f="na"></div><div data-f="cl"></div><div data-f="hco3"></div><div data-f="alb"></div><div data-f="ca" class="wide"></div>
+        </div>
+        <div class="tiles" id="t-ag"></div>
+        <p class="hint">АИ = Na − Cl − HCO₃ (норма 8–12); поправка на альбумин: +0,25 × (44 − альбумин, г/л). Ca с поправкой = Ca + 0,02 × (40 − альбумин, г/л).</p>
+
+        <div class="fields" style="margin-top:18px"><div data-f="be" class="wide"></div></div>
+        <div class="tiles" id="t-hco3"></div>
+        <p class="hint">NaHCO₃, ммоль = 0,3 × масса × BD (BE −8 → введите 8). Обычно вводят половину и контролируют КОС; при респираторном ацидозе не показан.</p>
+
+        <div class="fields" style="margin-top:18px"><div data-f="kDose" class="wide"></div></div>
+        <div class="tiles" id="t-k"></div>
+        <p class="hint">KCl 4% — 0,537 ммоль/мл. Только разведённым и через перфузор; до 10 ммоль/ч через периферический доступ, до 20 ммоль/ч — через центральный под ЭКГ-мониторингом.</p>
+
+        <div class="fields" style="margin-top:18px"><div data-f="naT" class="wide"></div></div>
+        <div class="tiles" id="t-na"></div>
+        <div class="note" id="n-na"></div>
+        <p class="hint">Дефицит Na = доля воды × масса × (цель − факт); доля воды 0,6 (мужчины и дети) или 0,5 (женщины). Na⁺ берётся из полей выше. 3% NaCl — 0,513 ммоль/мл.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ================= ЕЩЁ ================= -->
+  <section class="panel" id="p-more">
+    <h1>Ещё</h1>
+    <details class="card" open>
+      <summary><h2>Местные анестетики — максимум</h2></summary>
+      <div class="body">
+        <div id="la-list"></div>
+        <p class="hint" id="hint-la"></p>
+      </div>
+    </details>
+    <details class="card">
+      <summary><h2>Липидная эмульсия 20% (LAST)</h2></summary>
+      <div class="body">
+        <div id="lipid-list"></div>
+        <p class="hint">Схема ASRA: при массе &gt; 70 кг — фиксированные объёмы, до 70 кг — по массе. Повтор болюса и удвоение инфузии при сохраняющейся нестабильности.</p>
+      </div>
+    </details>
+    <details class="card">
+      <summary><h2>Дыхательные пути</h2></summary>
+      <div class="body">
+        <div id="aw-list"></div>
+        <p class="hint">Дети 1–13 лет: без манжеты возраст/4 + 4, с манжетой возраст/4 + 3,5; глубина возраст/2 + 12 см. Ларингеальная маска — по массе. Ориентир, держите трубки на размер больше и меньше.</p>
+      </div>
+    </details>
+    <details class="card">
+      <summary><h2>Дети: нормы по возрасту</h2></summary>
+      <div class="body">
+        <div class="tiles" id="t-ped"></div>
+        <div class="tw" style="margin-top:12px"><table id="tbl-ped"></table></div>
+        <p class="hint">Ориентир для бодрствующего ребёнка (PALS/APLS). САД — нижний порог гипотензии: 70 + 2 × возраст (1–10 лет). Масса по возрасту (возраст + 4) × 2 — только если взвесить нельзя.</p>
+      </div>
+    </details>
+    <details class="card" open>
+      <summary><h2>Свои формулы</h2></summary>
+      <div class="body">
+        <div id="fx-list"></div>
+        <div class="row"><button class="btn pri" id="fx-add">+ Формула</button></div>
+        <p class="hint">Переменные: <code>w</code> кг, <code>h</code> см, <code>age</code> лет, <code>sex</code> (1 — м, 0 — ж), <code>bmi</code>, <code>bsa</code>, <code>ibw</code>, <code>abw</code>, <code>pbw</code>, <code>lbm</code> (James), <code>ffm</code> (Janmahasatian). Доступен <code>Math</code>.</p>
+      </div>
+    </details>
+    <details class="card" open>
+      <summary><h2>Заметки</h2></summary>
+      <div class="body"><textarea id="notes" placeholder="Сохраняются на этом устройстве…"></textarea></div>
+    </details>
+    <div class="card">
+      <h2>Оформление</h2>
+      <div class="seg plain" id="seg-theme"><button data-v="auto">Авто</button><button data-v="light">Светлая</button><button data-v="dark">Тёмная</button></div>
+      <div class="row"><button class="btn" id="btn-about">О приложении</button></div>
+    </div>
+    <p class="foot">Работает без интернета. Данные хранятся только на устройстве.<br>Не медицинское изделие — проверяйте расчёты клинически.</p>
+  </section>
+</main>
+
+<nav class="nav" aria-label="Разделы">
+  <div class="nav-in" id="nav">
+    <button data-tab="patient"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-3.6 3.8-5.6 7.5-5.6s6.700 2 7.5 5.600"/></svg>Пациент</button>
+    <button data-tab="gas"><svg viewBox="0 0 24 24"><path d="M3 9c2.200-2.200 4.300-2.200 6.500 0s4.300 2.200 6.500 0 3.500-2 5-.8"/><path d="M3 15c2.200-2.200 4.300-2.200 6.500 0s4.300 2.200 6.500 0 3.500-2 5-.8"/></svg>Газы</button>
+    <button data-tab="dose"><svg viewBox="0 0 24 24"><rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M8.5 15.5l7-7"/></svg>Дозы</button>
+    <button data-tab="vent"><svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M12 9c-1.200 0-2 .700-2.600 1.800C7.800 13.500 5 14 5 18c0 2 1.500 3 3.200 2.500 2-.6 3.800-1.800 3.800-4.500"/><path d="M12 9c1.200 0 2 .700 2.600 1.800 1.600 2.700 4.400 3.200 4.400 7.200 0 2-1.500 3-3.200 2.500-2-.6-3.800-1.800-3.800-4.500"/></svg>ИВЛ</button>
+    <button data-tab="fluid"><svg viewBox="0 0 24 24"><path d="M12 3.500c3.200 4 5.500 6.800 5.500 10a5.500 5.500 0 0 1-11 0c0-3.200 2.300-6 5.500-10z"/></svg>Жидкости</button>
+    <button data-tab="more"><svg viewBox="0 0 24 24"><circle cx="5.500" cy="12" r="1.300"/><circle cx="12" cy="12" r="1.300"/><circle cx="18.500" cy="12" r="1.300"/></svg>Ещё</button>
+  </div>
+</nav>
+
+<div class="toast" id="toast"><span id="toast-t"></span><button id="toast-b">Отменить</button></div>
+<div id="print-sum"></div>
+
+<div class="sheet-bg" id="sh-fx">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fx-title">
+    <h3 id="fx-title">Новая формула</h3>
+    <label class="lbl" for="fx-name">Название</label>
+    <input class="tin" id="fx-name" placeholder="Например: Фентанил, индукция">
+    <label class="lbl" for="fx-expr">Выражение</label>
+    <input class="tin" id="fx-expr" placeholder="2 * w" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label class="lbl" for="fx-unit">Единицы</label>
+    <input class="tin" id="fx-unit" placeholder="мкг, мг, мл/ч…">
+    <label class="lbl" for="fx-desc">Комментарий</label>
+    <input class="tin" id="fx-desc" placeholder="Необязательно">
+    <div class="prev" id="fx-prev"></div>
+    <div class="row">
+      <button class="btn pri" id="fx-save" style="flex:1">Сохранить</button>
+      <button class="btn" id="fx-cancel">Отмена</button>
+      <button class="btn del" id="fx-del">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-bg" id="sh-drug">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dr-name">
+    <h3 id="dr-name"></h3>
+    <div class="hint" id="dr-sub" style="margin-top:0"></div>
+    <div class="big"><b id="dr-amt">—</b><span id="dr-unit"></span><span id="dr-vol"></span></div>
+    <div class="chips" id="dr-chips"></div>
+    <div class="fields" style="margin-top:14px">
+      <div data-f="dDose" class="wide"></div>
+      <div data-f="dConc"></div>
+      <div data-f="dRepeat"></div>
+    </div>
+    <div id="dr-bas-w">
+      <span class="lbl">Считать на массу</span>
+      <div class="seg plain" id="dr-bas"><button data-v="tbw">Факт.</button><button data-v="abw">ABW</button><button data-v="ibw">IBW</button><button data-v="ffm">FFM</button></div>
+    </div>
+    <div class="note" id="dr-note"></div>
+    <details style="margin-top:14px">
+      <summary style="cursor:pointer;color:var(--muted);font-size:.85rem">Изменить диапазон доз</summary>
+      <div class="fields" style="margin-top:10px"><div data-f="dLo"></div><div data-f="dHi"></div><div data-f="dTyp" class="wide"></div></div>
+      <div class="row"><button class="btn sm" id="dr-reset">Вернуть исходные значения</button></div>
+    </details>
+    <div class="row"><button class="btn pri" id="dr-log" style="flex:1">Записать в журнал</button><button class="btn" id="dr-close">Закрыть</button></div>
+  </div>
+</div>
+
+<div class="sheet-bg" id="sh-pt">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <h3>Сохранить пациента</h3>
+    <label class="lbl" for="pt-name">Название</label>
+    <input class="tin" id="pt-name" maxlength="40" placeholder="Например: ортопедия, 2-я операционная">
+    <p>Не вводите ФИО и другие персональные данные: всё хранится только на этом устройстве.</p>
+    <div class="row"><button class="btn pri" id="pt-do" style="flex:1">Сохранить</button><button class="btn" id="pt-cancel">Отмена</button></div>
+  </div>
+</div>
+
+<div class="sheet-bg" id="sh-export">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <h3>Сводка</h3>
+    <textarea id="ex-text" class="pre" readonly style="min-height:280px;margin-top:10px"></textarea>
+    <div class="row"><button class="btn pri" id="ex-copy">Копировать</button><button class="btn" id="ex-share">Поделиться</button><button class="btn" id="ex-print">Печать / PDF</button><button class="btn" id="ex-close">Закрыть</button></div>
+  </div>
+</div>
+
+<div class="sheet-bg" id="sh-about">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <h3>Калькулятор анестезиолога</h3>
+    <p>Справочный инструмент. Не заменяет клиническое суждение, газовый мониторинг и протоколы отделения.</p>
+    <p><b>MAC севофлурана</b> — таблица по возрасту (в кислороде и с 65% N₂O), между возрастами значения интерполируются. <b>Десфлуран</b> — возрастная коррекция Mapleson, MAC₄₀ = 6,6%; с N₂O ≈ −28%, MACawake ≈ 0,35 MAC.</p>
+    <p><b>VO₂</b> — формула Броди, 10 × m<sup>0,75</sup> мл/мин. <b>Расход анестетика</b> — по потоку и концентрации на испарителе: 1 мл жидкости даёт ≈ 184 мл пара севофлурана и ≈ 210 мл десфлурана.</p>
+    <p><b>Дозы:</b> справочные диапазоны на массу пациента; в карточке препарата можно выбрать массу для расчёта (факт., ABW, IBW, FFM), поправить концентрацию, диапазон и интервал напоминания. Записи сохраняются в журнале с таймером.</p>
+    <p><b>Установка на iPhone/iPad:</b> Safari → «Поделиться» → «На экран „Домой“».</p>
+    <div class="row"><button class="btn pri" id="about-close" style="flex:1">Понятно</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const LS = { state: 'anesth_state_v2', fx: 'anesth_formulas', notes: 'anesth_notes', drugs: 'anesth_drugs_v1', log: 'anesth_log_v1', pts: 'anesth_pts_v1' };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = (v, d = 1) => Number.isFinite(v) ? v.toLocaleString('ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const parse = s => {
+  const t = String(s).trim().replace(/\s/g, '').replace(',', '.');
+  if (t === '') return null;
+  return /^\d*\.?\d+$|^\d+\.$/.test(t) ? Number(t) : NaN;
+};
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+                set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+
+/* ---------- state ---------- */
+const PATIENT = { sex: 'm', age: 40, ageUnit: 'y', height: 175, weight: 70 };
+const CASE = { agent: 'sevo', carrier: 'o2', et: null, fgf: 1, fio2: 50, duration: 60, vap: 2,
+               vtMlkg: 6, rr: 12, peep: 5, pplat: null, hct0: 40, hctMin: 25, fastH: 8,
+               preFe: 0.9, vo2k: 1, na: null, cl: null, hco3: null, alb: null, ca: null, be: null, kDose: null, naT: 135 };
+const DEF = Object.assign({ tab: 'patient', theme: 'auto', doseTab: 'bolus', dDose: 1, dConc: 1, dRepeat: null, dLo: 0, dHi: 0, dTyp: 1 }, PATIENT, CASE);
+const FIELDS = {
+  age:      { l: 'Возраст', step: 1, min: 0, max: 120 },
+  height:   { l: 'Рост', u: 'см', step: 1, min: 30, max: 250 },
+  weight:   { l: 'Масса тела', u: 'кг', step: 1, min: 0.3, max: 400 },
+  et:       { l: 'Концентрация на выдохе (Et)', u: 'об.%', step: 0.1, min: 0, max: 20, opt: true },
+  fgf:      { l: 'Поток (FGF)', u: 'л/мин', step: 0.1, min: 0.1, max: 20 },
+  fio2:     { l: 'FiO₂', u: '%', step: 5, min: 21, max: 100 },
+  vap:      { l: 'Испаритель', u: 'об.%', step: 0.5, min: 0, max: 18 },
+  duration: { l: 'Длительность', u: 'мин', step: 15, min: 0, max: 2880 },
+  vtMlkg:   { l: 'VT', u: 'мл/кг', step: 0.5, min: 2, max: 15 },
+  rr:       { l: 'Частота', u: '/мин', step: 1, min: 1, max: 80 },
+  peep:     { l: 'PEEP', u: 'см H₂O', step: 1, min: 0, max: 30 },
+  pplat:    { l: 'Pplat', u: 'см H₂O', step: 1, min: 0, max: 80, opt: true },
+  hct0:     { l: 'Исходный Ht', u: '%', step: 1, min: 5, max: 70 },
+  hctMin:   { l: 'Допустимый Ht', u: '%', step: 1, min: 5, max: 70 },
+  fastH:    { l: 'Голодание', u: 'ч', step: 1, min: 0, max: 48 },
+  na:       { l: 'Na⁺', u: 'ммоль/л', step: 1, min: 90, max: 190, opt: true, start: 140 },
+  cl:       { l: 'Cl⁻', u: 'ммоль/л', step: 1, min: 60, max: 150, opt: true, start: 105 },
+  hco3:     { l: 'HCO₃⁻', u: 'ммоль/л', step: 1, min: 2, max: 50, opt: true, start: 24 },
+  alb:      { l: 'Альбумин', u: 'г/л', step: 1, min: 10, max: 60, opt: true, start: 40 },
+  ca:       { l: 'Ca²⁺ общий', u: 'ммоль/л', step: 0.05, min: 0.5, max: 4, opt: true, start: 2.2 },
+  be:       { l: 'Дефицит оснований (BD)', u: 'ммоль/л', step: 1, min: 0, max: 30, opt: true, start: 5 },
+  kDose:    { l: 'Калий к введению', u: 'ммоль', step: 5, min: 0, max: 200, opt: true, start: 20 },
+  naT:      { l: 'Целевой Na⁺', u: 'ммоль/л', step: 1, min: 100, max: 150 },
+  dDose:    { l: 'Доза', u: '', step: 0.1, min: 0, max: 1e6 },
+  dConc:    { l: 'Концентрация', u: '', step: 1, min: 0.001, max: 1e5 },
+  dRepeat:  { l: 'Повтор через', u: 'мин', step: 5, min: 0, max: 720, opt: true, start: 30 },
+  dLo:      { l: 'От', u: '', step: 0.1, min: 0, max: 1e6 },
+  dHi:      { l: 'До', u: '', step: 0.1, min: 0, max: 1e6 },
+  dTyp:     { l: 'Доза по умолчанию', u: '', step: 0.1, min: 0, max: 1e6 }
+};
+const S = Object.assign({}, DEF);
+(() => {
+  const saved = store.get(LS.state, {});
+  for (const k in DEF) {
+    const v = saved[k];
+    if (v === undefined) continue;
+    if (FIELDS[k]) { if (typeof v === 'number' || (v === null && FIELDS[k].opt)) S[k] = v; }
+    else if (typeof v === typeof DEF[k]) S[k] = v;
+  }
+})();
+const save = () => { const o = {}; for (const k in S) if (!/^d[A-Z]/.test(k)) o[k] = S[k]; store.set(LS.state, o); };
+const ageY = () => S.ageUnit === 'm' ? S.age / 12 : S.age;
+
+/* ---------- data: sevoflurane table ---------- */
+const SEVO = [
+  { age: '0–1 мес',     to: 1 / 12, mac: 3.3, awake: 1.1, x2: 2.2, ti: 4.3,       surg: 5.0, resp: 5.9, bar: 5.6, ext: 2.0 },
+  { age: '1–6 мес',     to: 0.5,    mac: 3.0, awake: 1.0, x2: 2.0, ti: 3.9,       surg: 4.5, resp: 5.4, bar: 5.1, ext: 1.8 },
+  { age: '6 мес – 3 г', to: 3,      mac: 2.8, awake: 0.9, x2: 1.8, ti: '2,7–3,6', surg: 4.2, resp: 5.0, bar: 4.8, ext: 1.7 },
+  { age: '3–12 лет',    to: 12,     mac: 2.5, awake: 0.8, x2: 1.6, ti: '2,5–2,7', surg: 3.8, resp: 4.5, bar: 4.3, ext: 1.5 },
+  { age: '25 лет', at: 25, mac: 2.6, awake: 0.9, x2: 1.8, ti: '3,6–4,5', surg: 3.9, resp: 4.7, bar: 4.4, ext: 1.6 },
+  { age: '40 лет', at: 40, mac: 2.1, awake: 0.7, x2: 1.4, ti: 3.55,      surg: 3.2, resp: 3.8, bar: 3.6, ext: 1.3 },
+  { age: '60 лет', at: 60, mac: 1.7, awake: 0.6, x2: 1.2, ti: 2.9,       surg: 2.6, resp: 3.1, bar: 2.9, ext: 1.0 },
+  { age: '80 лет', at: 80, mac: 1.4, awake: 0.5, x2: 1.0, ti: 2.4,       surg: 2.1, resp: 2.5, bar: 2.4, ext: 0.8 }
+];
+const SEVO_N2O = [
+  { age: '25 лет', at: 25, mac: 1.4, awake: 0.5, x2: 0.9, ti: 2.4,       surg: 2.1,       resp: 2.5, bar: 2.4, ext: 0.9 },
+  { age: '40 лет', at: 40, mac: 1.1, awake: 0.4, x2: 0.7, ti: '1,8–1,9', surg: '1,6–1,7', resp: 2.0, bar: 1.9, ext: 0.7 },
+  { age: '60 лет', at: 60, mac: 0.9, awake: 0.3, x2: 0.6, ti: 1.5,       surg: 1.4,       resp: 1.6, bar: 1.5, ext: 0.6 },
+  { age: '80 лет', at: 80, mac: 0.7, awake: 0.2, x2: 0.5, ti: 1.2,       surg: 1.1,       resp: 1.3, bar: 1.2, ext: 0.4 }
+];
+const KEYS = ['mac', 'awake', 'x2', 'surg', 'resp', 'bar', 'ext'];
+const numOf = v => typeof v === 'number' ? v : (() => { const p = String(v).split('–').map(x => Number(x.replace(',', '.'))); return (p[0] + p[p.length - 1]) / 2; })();
+function lerpRows(pts, age) {           // pts: [{at, ...}] sorted
+  const a = clamp(age, pts[0].at, pts[pts.length - 1].at);
+  let i = 0; while (i < pts.length - 2 && a > pts[i + 1].at) i++;
+  const t = (a - pts[i].at) / (pts[i + 1].at - pts[i].at), o = {};
+  KEYS.forEach(k => { o[k] = numOf(pts[i][k]) + (numOf(pts[i + 1][k]) - numOf(pts[i][k])) * t; });
+  return o;
+}
+function sevoVals(age, n2o) {
+  if (n2o) return Object.assign(lerpRows(SEVO_N2O, age), { clamped: age < 25 || age > 80 });
+  if (age < 12) { const r = SEVO.find(x => age < x.to); const o = {}; KEYS.forEach(k => o[k] = numOf(r[k])); return o; }
+  const adult = [Object.assign({}, SEVO[3], { at: 12 })].concat(SEVO.slice(4));
+  return Object.assign(lerpRows(adult, age), { clamped: age > 80 });
+}
+function sevoRowIndex(rows, age) {
+  if (rows === SEVO && age < 12) return SEVO.findIndex(x => age < x.to);
+  let best = -1, bd = 1e9;
+  rows.forEach((r, i) => { const at = r.at != null ? r.at : (r.to === 12 ? 12 : null); if (at == null) return; const d = Math.abs(at - age); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+/* ---------- desflurane (Mapleson) ---------- */
+const DES_N2O = 0.72, DES_AWAKE = 0.35;
+const desMac = age => age < 1 ? 9.5 : age < 3 ? 8.5 : 6.6 * Math.pow(10, -0.00269 * (age - 40));
+
+/* ---------- body formulas ---------- */
+const inch = h => h / 2.54;
+const ibwDevine   = (h, s) => (s === 'm' ? 50 : 45.5) + 2.3 * (inch(h) - 60);
+const ibwRobinson = (h, s) => s === 'm' ? 52 + 1.9 * (inch(h) - 60) : 49 + 1.7 * (inch(h) - 60);
+const ibwMiller   = (h, s) => s === 'm' ? 56.2 + 1.41 * (inch(h) - 60) : 53.1 + 1.36 * (inch(h) - 60);
+const ibwHamwi    = (h, s) => s === 'm' ? 48 + 2.7 * (inch(h) - 60) : 45.5 + 2.2 * (inch(h) - 60);
+const pbwArds     = (h, s) => (s === 'm' ? 50 : 45.5) + 0.91 * (h - 152.4);
+const lbmJames    = (w, h, s) => s === 'm' ? 1.1 * w - 128 * (w / h) ** 2 : 1.07 * w - 148 * (w / h) ** 2;
+const ffmJanma    = (w, bmi, s) => s === 'm' ? 9270 * w / (6680 + 216 * bmi) : 9270 * w / (8780 + 244 * bmi);
+function body() {
+  const w = S.weight, h = S.height, s = S.sex, age = ageY();
+  const bmi = w / (h / 100) ** 2, ibw = ibwDevine(h, s);
+  const adult = age >= 16 && h >= 152.4;
+  return { w, h, s, age, bmi, ibw, adult,
+    abw: w > ibw ? ibw + 0.4 * (w - ibw) : w,
+    pbw: pbwArds(h, s), ffm: ffmJanma(w, bmi, s), lbm: lbmJames(w, h, s),
+    bsa: Math.sqrt(h * w / 3600), vo2: 10 * Math.pow(w, 0.75) };
+}
+const bmiCat = b => !Number.isFinite(b) ? ['—', ''] : b < 18.5 ? ['дефицит массы', 'warn'] : b < 25 ? ['норма', 'ok'] : b < 30 ? ['избыточная масса', 'warn']
+  : b < 35 ? ['ожирение I', 'warn'] : b < 40 ? ['ожирение II', 'danger'] : ['ожирение III', 'danger'];
+
+/* ---------- small render helpers ---------- */
+const T = (l, v, u, o = {}) => `<div class="tile ${o.hl ? 'hl' : ''} ${o.full ? 'full' : ''} ${o.tone || ''}"><div class="tl">${l}</div><div class="tv">${v}${u ? ` <small>${u}</small>` : ''}</div>${o.s ? `<div class="ts">${o.s}</div>` : ''}</div>`;
+const html = (id, h) => { $(id).innerHTML = h; };
+const LI = (n, d, v, u, d2) => `<div class="li"><div><div class="n">${n}</div>${d ? `<div class="d">${d}</div>` : ''}</div><div class="v">${v}${u ? ` <small>${u}</small>` : ''}${d2 ? `<div class="d">${d2}</div>` : ''}</div></div>`;
+const ageText = () => !Number.isFinite(S.age) ? '—' : S.ageUnit === 'm' ? nf(S.age, S.age % 1 ? 1 : 0) + ' мес'
+  : nf(S.age, S.age % 1 ? 1 : 0) + ' ' + (n => { n = Math.floor(n); const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'год' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'года' : 'лет'; })(S.age);
+
+/* ---------- render ---------- */
+function render() {
+  const B = body(), age = B.age, n2o = S.carrier === 'n2o', sevo = S.agent === 'sevo';
+  $('p-gas').dataset.agent = S.agent;
+
+  // header chip
+  $('pt-av').textContent = S.sex === 'm' ? 'М' : 'Ж';
+  $('pt-1').textContent = `${ageText()} · ${nf(S.height, 0)} см · ${nf(S.weight, S.weight % 1 ? 1 : 0)} кг`;
+  const cat = age >= 18 ? bmiCat(B.bmi) : [Number.isFinite(B.bmi) ? 'у детей — по центилям' : '—', ''];
+  $('pt-2').textContent = `ИМТ ${nf(B.bmi, 1)} · ${sevo ? 'Sevo' : 'Des'} MAC ${nf(macNow().mac, sevo ? 2 : 1)}%`;
+
+  // ---- patient
+  const na = B.adult ? null : '—';
+  html('t-body',
+    T('ИМТ', nf(B.bmi, 1), 'кг/м²', { tone: cat[1], s: cat[0] }) +
+    T('Идеальная (IBW, Devine)', na || nf(B.ibw, 1), 'кг', { hl: 1, s: na ? '' : nf(S.weight / B.ibw * 100, 0) + '% от идеальной' }) +
+    T('Скорректированная (ABW)', na || nf(B.abw, 1), 'кг', { s: !na && B.w <= B.ibw ? 'равна фактической' : '' }) +
+    T('Безжировая (FFM)', na || nf(B.ffm, 1), 'кг') +
+    T('Предсказанная (PBW)', na || nf(B.pbw, 1), 'кг') +
+    T('Площадь тела', nf(B.bsa, 2), 'м²'));
+  $('n-body').textContent = B.adult || !Number.isFinite(B.bmi) ? '' : 'IBW, ABW, PBW и FFM рассчитаны на взрослых (от 16 лет и роста от 152 см) — для этого пациента не показаны.';
+  html('t-body2',
+    T('IBW Robinson', nf(ibwRobinson(B.h, B.s), 1), 'кг') + T('IBW Miller', nf(ibwMiller(B.h, B.s), 1), 'кг') +
+    T('IBW Hamwi', nf(ibwHamwi(B.h, B.s), 1), 'кг') + T('LBM James', nf(B.lbm, 1), 'кг') +
+    T('Избыток к IBW', nf((B.w - B.ibw) / B.ibw * 100, 0), '%') + T('VO₂ (Броди)', nf(B.vo2, 0), 'мл/мин'));
+
+  // ---- gases: MAC
+  const M = macNow(), d = sevo ? 2 : 1;
+  $('h-mac').textContent = `${sevo ? 'Севофлуран' : 'Десфлуран'} · ${ageText()} · ${n2o ? '65% N₂O' : 'без N₂O'}`;
+  html('t-mac', sevo
+    ? T('1,0 MAC', nf(M.mac, d), '%', { hl: 1 }) + T('MACawake', nf(M.awake, d), '%', { hl: 1 }) +
+      T('2 × MACawake', nf(M.x2, d), '%') + T('MAC экстубации', nf(M.ext, d), '%') +
+      T('Хирургическая стадия', nf(M.surg, d), '%') + T('MAC-BAR', nf(M.bar, d), '%') +
+      T('Угнетение дыхания 50%', nf(M.resp, d), '%', { full: 1 })
+    : T('1,0 MAC', nf(M.mac, d), '%', { hl: 1 }) + T('MACawake ≈', nf(M.awake, d), '%', { hl: 1 }) +
+      T('0,7 MAC', nf(M.mac * 0.7, d), '%') + T('1,3 MAC', nf(M.mac * 1.3, d), '%'));
+  $('n-mac').textContent = sevo
+    ? (n2o && age < 25 ? 'Таблица с N₂O есть только для 25–80 лет — показаны значения для 25 лет.' : M.clamped ? 'Возраст вне таблицы — показаны значения для 80 лет.' : '')
+    : (age < 3 ? 'Для детей до 3 лет значения десфлурана ориентировочные.' : '');
+
+  // Et → MAC fraction
+  const frac = S.et == null ? NaN : S.et / M.mac;
+  $('mac-frac').textContent = nf(frac, 2);
+  const marks = [{ x: M.awake / M.mac, l: 'awake', v: M.awake }, { x: 1, l: '1 MAC', v: M.mac }];
+  marks.push(sevo ? { x: M.bar / M.mac, l: 'BAR', v: M.bar } : { x: 1.3, l: '1,3 MAC', v: M.mac * 1.3 });
+  $('mac-frac-s').textContent = !Number.isFinite(frac) ? 'MAC — введите Et, %'
+    : 'MAC · ' + (frac < marks[0].x ? 'ниже MACawake' : frac < 1 ? 'между MACawake и 1 MAC' : frac < marks[2].x ? 'выше 1 MAC' : sevo ? 'выше MAC-BAR' : 'выше 1,3 MAC');
+  const max = Math.max(2, marks[2].x + 0.25), pos = v => clamp(v / max * 100, 0, 100);
+  html('scale', `<div class="bar"><div class="fill" style="width:${Number.isFinite(frac) ? pos(frac) : 0}%"></div></div>` +
+    (Number.isFinite(frac) ? `<div class="ptr" style="left:${pos(frac)}%">${nf(frac, 2)}</div>` : '') +
+    marks.map(m => `<div class="mk" style="left:${pos(m.x)}%"></div><div class="ml" style="left:${pos(m.x)}%"><b>${nf(m.v, d)}%</b>${m.l}</div>`).join(''));
+
+  // full table
+  if (sevo) {
+    const rows = n2o ? SEVO_N2O : SEVO, me = sevoRowIndex(rows, age);
+    const c = v => typeof v === 'number' ? nf(v, v === 3.55 ? 2 : 1) : v;
+    $('h-table').textContent = 'Полная таблица · ' + (n2o ? '65% N₂O + 35% O₂' : 'в кислороде');
+    html('tbl-mac', '<thead><tr><th>Возраст</th><th>MAC</th><th>MAC<br>awake</th><th>2×MAC<br>awake</th><th>MAC TI</th><th>Хир.<br>стадия</th><th>Угнет.<br>дых. 50%</th><th>MAC-<br>BAR</th><th>MAC<br>экстуб.</th></tr></thead><tbody>' +
+      rows.map((r, i) => `<tr class="${i === me ? 'me' : ''}"><td>${r.age}</td><td>${c(r.mac)}</td><td>${c(r.awake)}</td><td>${c(r.x2)}</td><td>${c(r.ti)}</td><td>${c(r.surg)}</td><td>${c(r.resp)}</td><td>${c(r.bar)}</td><td>${c(r.ext)}</td></tr>`).join('') + '</tbody>');
+    $('hint-table').textContent = 'Концентрация на выдохе, %. Подсвечена строка, ближайшая к возрасту пациента; в плитках выше значения интерполированы.';
+  } else {
+    const ages = [1, 3, 10, 25, 40, 60, 80];
+    let me = 0; ages.forEach((a, i) => { if (Math.abs(a - age) < Math.abs(ages[me] - age)) me = i; });
+    $('h-table').textContent = 'Таблица по возрасту';
+    html('tbl-mac', '<thead><tr><th>Возраст</th><th>MAC (O₂)</th><th>MAC +<br>N₂O</th><th>MAC<br>awake</th><th>1,3 MAC</th></tr></thead><tbody>' +
+      ages.map((a, i) => { const m = desMac(a); return `<tr class="${i === me ? 'me' : ''}"><td>${a} ${a === 1 ? 'год' : a < 5 ? 'года' : 'лет'}</td><td>${nf(m, 1)}</td><td>${nf(m * DES_N2O, 1)}</td><td>${nf(m * DES_AWAKE, 1)}</td><td>${nf(m * 1.3, 1)}</td></tr>`; }).join('') + '</tbody>');
+    $('hint-table').textContent = 'Mapleson: MAC = 6,6 × 10^(−0,00269 × (возраст − 40)). N₂O 60–65% снижает MAC десфлурана примерно на 28%. Значения округлены.';
+  }
+
+  // ---- gases: flows
+  const F = S.fio2 / 100, fgf = S.fgf, dur = S.duration;
+  const split = f => n2o ? [f * F, f * (1 - F)] : [f * clamp((F - 0.21) / 0.79, 0, 1), f * (1 - clamp((F - 0.21) / 0.79, 0, 1))];
+  const [o2, g2] = split(fgf), g2n = n2o ? 'N₂O' : 'Воздух';
+  const o2deliv = fgf * F * 1000, K = sevo ? 184 : 210, bottle = sevo ? 250 : 240;
+  const liq = f => f * 1000 * S.vap / (100 - S.vap) * 60 / K;      // мл жидкости в час
+  const fd = v => nf(v, v < 1 ? 2 : 1);
+  html('t-flow',
+    T('O₂ на ротаметре', fd(o2), 'л/мин', { hl: 1 }) + T(g2n, fd(g2), 'л/мин', { hl: 1 }) +
+    T('VO₂ пациента', nf(B.vo2, 0), 'мл/мин', { s: nf(B.vo2 / B.w, 1) + ' мл/кг/мин' }) +
+    T('O₂ в свежем газе', nf(o2deliv, 0), 'мл/мин', { tone: o2deliv < B.vo2 ? 'danger' : o2deliv < B.vo2 * 1.5 ? 'warn' : '' }));
+  const nFlow = $('n-flow');
+  nFlow.className = 'note' + (o2deliv < B.vo2 ? ' danger' : '');
+  nFlow.textContent = !Number.isFinite(o2deliv) || !Number.isFinite(B.vo2) ? '' : o2deliv < B.vo2 ? 'Кислорода в свежем газе меньше расчётного потребления — FiO₂ в контуре будет падать.'
+    : o2deliv < B.vo2 * 1.5 ? 'Запас по кислороду меньше 1,5 × VO₂ — следите за FiO₂ на вдохе.' : '';
+  const lh = liq(fgf);
+  html('t-agent',
+    T(`${sevo ? 'Севофлуран' : 'Десфлуран'}, жидкость`, nf(lh, 1), 'мл/ч') +
+    T('За операцию', nf(lh * dur / 60, 1), 'мл', { s: Number.isFinite(lh * dur) ? nf(lh * dur / 60 / bottle * 100, 0) + `% флакона ${bottle} мл` : '' }) +
+    T('O₂ за операцию', nf(o2 * dur, 0), 'л') + T(`${g2n} за операцию`, nf(g2 * dur, 0), 'л'));
+  $('hint-flow').textContent = n2o ? 'O₂ = FGF × FiO₂, N₂O — остальное. Таблицы MAC рассчитаны на 65% N₂O (FiO₂ 35%).'
+    : 'Смесь O₂ + воздух: O₂ = FGF × (FiO₂ − 0,21) / 0,79.';
+  FIELDS.fio2.min = n2o ? 25 : 21;
+  const flows = [0.5, 1, 2, 4, 6]; if (Number.isFinite(fgf) && !flows.some(v => Math.abs(v - fgf) < 0.005)) flows.push(fgf);
+  flows.sort((a, b) => a - b);
+  html('tbl-flow', `<thead><tr><th>FGF, л/мин</th><th>O₂, л</th><th>${g2n}, л</th><th>Анестетик,<br>мл</th></tr></thead><tbody>` +
+    flows.map(f => { const [a, b] = split(f); return `<tr class="${Math.abs(f - fgf) < 0.005 ? 'me' : ''}"><td>${fd(f)}</td><td>${nf(a * dur, 0)}</td><td>${nf(b * dur, 0)}</td><td>${nf(liq(f) * dur / 60, 1)}</td></tr>`; }).join('') + '</tbody>');
+
+  // ---- ventilation
+  const pbw = B.adult ? B.pbw : B.w, vt = S.vtMlkg * pbw, mv = vt * S.rr / 1000;
+  html('vt-chips', [5, 6, 7, 8].map(k => `<button class="chip ${S.vtMlkg === k ? 'on' : ''}" data-vt="${k}">${k} мл/кг <small>· ${nf(k * pbw, 0)} мл</small></button>`).join(''));
+  html('t-vent', T(B.adult ? 'PBW' : 'Фактическая масса', nf(pbw, 1), 'кг') + T('VT', nf(vt, 0), 'мл', { hl: 1 }) + T('Минутная вентиляция', nf(mv, 1), 'л/мин', { s: Number.isFinite(mv) ? nf(mv * 1000 / B.w, 0) + ' мл/кг/мин' : '' }) +
+    (B.adult ? T('VT на факт. массу', nf(vt / B.w, 1), 'мл/кг') : ''));
+  $('n-vent').textContent = B.adult || !Number.isFinite(B.w) ? '' : 'Формула PBW (ARDSNet) рассчитана на взрослых ростом от 152 см — для этого пациента VT считается на фактическую массу.';
+  const dp = S.pplat == null ? NaN : S.pplat - S.peep, vtAny = vt;
+  html('t-press',
+    T('ΔP (driving pressure)', nf(dp, 0), 'см H₂O', { tone: !Number.isFinite(dp) ? '' : dp <= 15 ? 'ok' : 'danger', s: Number.isFinite(dp) ? (dp <= 15 ? 'в пределах цели' : 'выше 15') : 'введите Pplat' }) +
+    T('Pplat', S.pplat == null ? '—' : nf(S.pplat, 0), 'см H₂O', { tone: S.pplat == null || !Number.isFinite(S.pplat) ? '' : S.pplat <= 30 ? 'ok' : 'danger', s: S.pplat > 30 ? 'выше 30' : '' }) +
+    T('Cstat', dp > 0 ? nf(vtAny / dp, 0) : '—', 'мл/см H₂O', { full: 1 }));
+
+  // ---- fluids
+  const w = B.w, maint = w <= 10 ? 4 * w : w <= 20 ? 40 + 2 * (w - 10) : 60 + (w - 20);
+  html('t-fluid', T('Поддержка', nf(maint, 0), 'мл/ч', { hl: 1 }) + T('За сутки', nf(maint * 24, 0), 'мл') +
+    T('Дефицит голодания', nf(maint * S.fastH, 0), 'мл', { full: 1, s: Number.isFinite(S.fastH) ? `за ${nf(S.fastH, 0)} ч` : '' }));
+  const ebvK = age < 1 / 12 ? [85, 'новорождённый'] : age < 1 ? [80, 'до 1 года'] : age < 12 ? [75, 'ребёнок'] : S.sex === 'm' ? [75, 'мужчина'] : [65, 'женщина'];
+  const ebv = ebvK[0] * w, abl = ebv * (S.hct0 - S.hctMin) / S.hct0;
+  html('t-blood', T('ОЦК', nf(ebv, 0), 'мл', { s: `${ebvK[0]} мл/кг · ${ebvK[1]}` }) +
+    T('Допустимая кровопотеря', abl >= 0 ? nf(abl, 0) : '—', 'мл', { hl: 1, s: abl >= 0 ? nf(abl / ebv * 100, 0) + '% ОЦК' : '' }) +
+    T('10% ОЦК', nf(ebv * 0.1, 0), 'мл') + T('20% ОЦК', nf(ebv * 0.2, 0), 'мл'));
+  $('hint-blood').textContent = 'Допустимая кровопотеря = ОЦК × (Ht исх. − Ht доп.) / Ht исх. ОЦК считается на фактическую массу; при ожирении оценка завышена.';
+
+  Object.assign(R, { B, M, lh, vt, mv, maint, ebv, abl });
+  // ---- local anaesthetics
+  const laW = B.adult ? Math.min(B.w, B.ibw) : B.w;
+  const LA = [['Лидокаин', 4.5, 300, [1, 2]], ['Лидокаин + адреналин', 7, 500, [1, 2]], ['Бупивакаин', 2, 175, [0.25, 0.5]],
+              ['Бупивакаин + адреналин', 3, 225, [0.25, 0.5]], ['Левобупивакаин', 2, 150, [0.25, 0.5]], ['Ропивакаин', 3, 225, [0.2, 0.5, 0.75]]];
+  html('la-list', LA.map(([n, k, mx, cs]) => { const mg = Math.min(k * laW, mx);
+    return LI(n, `${nf(k, k % 1 ? 1 : 0)} мг/кг, не более ${mx} мг<br>` + cs.map(c => { const ml = mg / (c * 10); return `${String(c).replace('.', ',')}% — ${nf(ml, ml < 10 ? 1 : 0)} мл`; }).join(' · '), nf(mg, mg < 20 ? 1 : 0), 'мг'); }).join(''));
+  $('hint-la').textContent = `Расчёт на ${nf(laW, 0)} кг` + (B.adult ? ' — меньшую из фактической и идеальной массы.' : ' (фактическая масса).') + ' Снижайте дозу у пожилых, при печёночной/сердечной недостаточности, беременности. Дозы разных анестетиков суммируются.';
+  const big = w > 70;
+  html('lipid-list',
+    LI('Болюс за 2–3 мин', big ? 'фиксированный объём' : '1,5 мл/кг', big ? '100' : nf(1.5 * w, 0), 'мл') +
+    LI('Инфузия', big ? '200–250 мл за 15–20 мин' : '0,25 мл/кг/мин', big ? '≈ 12,5' : nf(0.25 * w, 1), 'мл/мин') +
+    LI('Предел дозы', '≈ 12 мл/кг', nf(12 * w, 0), 'мл'));
+
+  // ---- airway
+  const r5 = v => nf(Math.round(v * 2) / 2, 1);
+  let aw;
+  if (age < 1 / 12) aw = [['ЭТТ без манжеты', '3,0–3,5'], ['ЭТТ с манжетой', '3,0'], ['Глубина у губ', nf(6 + w, 0) + ' см', '6 + масса, кг']];
+  else if (age < 1) aw = [['ЭТТ без манжеты', '3,5–4,0'], ['ЭТТ с манжетой', '3,0–3,5'], ['Глубина у губ', '10–11 см']];
+  else if (age < 14) aw = [['ЭТТ без манжеты', r5(age / 4 + 4)], ['ЭТТ с манжетой', r5(age / 4 + 3.5)], ['Глубина у губ', nf(age / 2 + 12, 0) + ' см']];
+  else aw = S.sex === 'm' ? [['ЭТТ с манжетой', '8,0–8,5'], ['Глубина у резцов', '22–24 см']] : [['ЭТТ с манжетой', '7,0–7,5'], ['Глубина у резцов', '20–22 см']];
+  const lma = w < 5 ? '1' : w < 10 ? '1,5' : w < 20 ? '2' : w < 30 ? '2,5' : w < 50 ? '3' : w < 70 ? '4' : w <= 100 ? '5' : '5–6';
+  html('aw-list', aw.map(a => LI(a[0], a[2] || (a[0].startsWith('ЭТТ') ? 'внутренний диаметр, мм' : ''), Number.isFinite(age) ? a[1] : '—')).join('') +
+    LI('Ларингеальная маска', 'размер по массе', Number.isFinite(w) ? '№ ' + lma : '—'));
+
+  renderMore(B);
+  renderFx(B);
+}
+function macNow() {
+  const age = ageY(), n2o = S.carrier === 'n2o';
+  if (S.agent === 'sevo') return sevoVals(age, n2o);
+  const m = desMac(age) * (n2o ? DES_N2O : 1);
+  return { mac: m, awake: m * DES_AWAKE };
+}
+
+/* ---------- custom formulas ---------- */
+let FX = store.get(LS.fx, []); if (!Array.isArray(FX)) FX = [];
+const fxCtx = B => ({ w: B.w, h: B.h, age: B.age, sex: B.s === 'm' ? 1 : 0, bmi: B.bmi, bsa: B.bsa, ibw: B.ibw, abw: B.abw, pbw: B.pbw, lbm: B.lbm, ffm: B.ffm });
+function fxEval(expr, B) {
+  try { const c = fxCtx(B), v = new Function(...Object.keys(c), 'Math', `"use strict"; return (${expr});`)(...Object.values(c), Math);
+        return typeof v === 'number' ? (Number.isFinite(v) ? nf(v, Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2) : '—') : esc(String(v)); }
+  catch (e) { return null; }
+}
+function renderFx(B) {
+  html('fx-list', FX.length ? FX.map((f, i) => { const r = fxEval(f.expr, B);
+    return `<div class="fx"><div class="top-r"><div class="n">${esc(f.name)}</div><div class="v">${r == null ? 'ошибка' : r} <small>${esc(f.unit || '')}</small></div></div>
+      <div class="e">${esc(f.expr)}</div>${f.desc ? `<div class="d">${esc(f.desc)}</div>` : ''}
+      <div class="row" style="margin-top:8px"><button class="btn sm" data-fx="${i}">Изменить</button></div></div>`; }).join('')
+    : '<p class="hint" style="margin-top:0">Пока пусто. Например: «Фентанил, индукция» = <code>2 * w</code>, мкг.</p>');
+}
+let fxEdit = -1;
+function fxOpen(i) {
+  fxEdit = i; const f = FX[i] || {};
+  $('fx-title').textContent = i < 0 ? 'Новая формула' : 'Формула';
+  $('fx-name').value = f.name || ''; $('fx-expr').value = f.expr || ''; $('fx-unit').value = f.unit || ''; $('fx-desc').value = f.desc || '';
+  $('fx-del').style.display = i < 0 ? 'none' : ''; $('fx-del').textContent = 'Удалить';
+  fxPreview(); $('sh-fx').classList.add('on');
+}
+function fxPreview() {
+  const e = $('fx-expr').value.trim();
+  if (!e) { $('fx-prev').textContent = ''; return; }
+  const r = fxEval(e, body());
+  $('fx-prev').innerHTML = r == null ? 'Выражение пока не вычисляется' : `Для текущего пациента: <b>${r}</b> ${esc($('fx-unit').value)}`;
+}
+$('fx-add').onclick = () => fxOpen(-1);
+$('fx-list').onclick = e => { const b = e.target.closest('[data-fx]'); if (b) fxOpen(+b.dataset.fx); };
+$('fx-expr').oninput = $('fx-unit').oninput = fxPreview;
+$('fx-cancel').onclick = () => $('sh-fx').classList.remove('on');
+$('fx-save').onclick = () => {
+  const name = $('fx-name').value.trim(), expr = $('fx-expr').value.trim();
+  if (!name || !expr) { $('fx-prev').textContent = 'Нужны название и выражение.'; return; }
+  const f = { name, expr, unit: $('fx-unit').value.trim(), desc: $('fx-desc').value.trim() };
+  if (fxEdit < 0) FX.push(f); else FX[fxEdit] = f;
+  store.set(LS.fx, FX); $('sh-fx').classList.remove('on'); render();
+};
+$('fx-del').onclick = () => {
+  if ($('fx-del').textContent === 'Удалить') { $('fx-del').textContent = 'Точно удалить?'; return; }
+  const old = FX.slice(); FX.splice(fxEdit, 1); store.set(LS.fx, FX); $('sh-fx').classList.remove('on'); render();
+  toast('Формула удалена', () => { FX = old; store.set(LS.fx, FX); render(); });
+};
+
+/* ---------- fields ---------- */
+const fmtIn = v => v == null || !Number.isFinite(v) ? '' : String(Math.round(v * 1000) / 1000).replace('.', ',');
+function setField(k, v) { S[k] = v; const el = $('i-' + k); if (el) { el.value = fmtIn(v); el.closest('.fld').classList.remove('bad'); } }
+function syncFields() { for (const k in FIELDS) setField(k, S[k]); $('age-unit').textContent = S.ageUnit === 'm' ? 'мес' : 'лет'; FIELDS.age.max = S.ageUnit === 'm' ? 240 : 120; }
+document.querySelectorAll('[data-f]').forEach(el => {
+  const k = el.dataset.f, f = FIELDS[k];
+  el.classList.add('fld');
+  el.innerHTML = `<label for="i-${k}">${f.l}</label><div class="fi"><button type="button" class="st" data-d="-1" aria-label="${f.l}: меньше">−</button>
+    <input id="i-${k}" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" ${f.opt ? 'placeholder="—"' : ''}>
+    ${k === 'age' ? '<button type="button" class="fu fu-btn" id="age-unit" aria-label="Единицы возраста"></button>' : `<span class="fu">${f.u}</span>`}
+    <button type="button" class="st" data-d="1" aria-label="${f.l}: больше">+</button></div>`;
+  const inp = el.querySelector('input');
+  inp.addEventListener('input', () => {
+    const v = parse(inp.value), ok = v === null ? !!f.opt : Number.isFinite(v) && v >= f.min && v <= f.max;
+    el.classList.toggle('bad', !ok && inp.value.trim() !== '');
+    S[k] = ok ? v : (f.opt && v === null ? null : NaN);
+    if (ok) { save(); onField(k); } render();
+  });
+  inp.addEventListener('focus', () => setTimeout(() => inp.select(), 0));
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
+  inp.addEventListener('blur', () => { if (!f.opt && !Number.isFinite(S[k])) { setField(k, DEF[k]); save(); render(); } });
+  const bump = d => {
+    const dec = (String(f.step).split('.')[1] || '').length, base = Number.isFinite(S[k]) && S[k] != null ? S[k] : (f.opt ? (f.start != null ? f.start : k === 'pplat' ? 20 : Math.round(macNow().mac * 10) / 10) - d * f.step : DEF[k]);
+    setField(k, clamp(+(Math.round((base + d * f.step) / f.step) * f.step).toFixed(dec), f.min, f.max)); save(); onField(k); render();
+  };
+  el.querySelectorAll('.st').forEach(b => {
+    let t, iv; const d = +b.dataset.d, stop = () => { clearTimeout(t); clearInterval(iv); };
+    b.addEventListener('pointerdown', e => { e.preventDefault(); bump(d); t = setTimeout(() => { iv = setInterval(() => bump(d), 70); }, 400); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+    b.addEventListener('click', e => { if (e.detail === 0) bump(d); });      // клавиатура
+  });
+});
+$('age-unit').onclick = () => {
+  const toM = S.ageUnit === 'y';
+  S.ageUnit = toM ? 'm' : 'y';
+  if (Number.isFinite(S.age)) S.age = toM ? Math.min(240, Math.round(S.age * 12)) : Math.round(S.age / 12 * 10) / 10;
+  syncFields(); save(); render();
+};
+
+/* ---------- segmented controls ---------- */
+function seg(id, key, after, num) {
+  const el = $(id), on = b => b.dataset.v === String(S[key]),
+        paint = () => el.querySelectorAll('button').forEach(b => { b.classList.toggle('on', on(b)); b.setAttribute('aria-pressed', on(b)); });
+  el.onclick = e => { const b = e.target.closest('button'); if (!b || on(b)) return; const prev = S[key]; S[key] = num ? +b.dataset.v : b.dataset.v; if (after) after(prev); paint(); save(); render(); };
+  paint(); return paint;
+}
+const paints = [
+  seg('seg-sex', 'sex'),
+  seg('seg-agent', 'agent', () => { setField('et', null); if (S.agent === 'des' && S.vap === 2) setField('vap', 6); if (S.agent === 'sevo' && S.vap === 6) setField('vap', 2); }),
+  seg('seg-carrier', 'carrier', () => { if (S.carrier === 'n2o' && S.fio2 === 50) setField('fio2', 35); if (S.carrier === 'o2' && S.fio2 === 35) setField('fio2', 50); }),
+  seg('seg-theme', 'theme', applyTheme)
+];
+$('vt-chips').onclick = e => { const b = e.target.closest('[data-vt]'); if (b) { setField('vtMlkg', +b.dataset.vt); save(); render(); } };
+
+/* ---------- theme ---------- */
+const mq = window.matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const dark = S.theme === 'dark' || (S.theme === 'auto' && mq.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name=theme-color]').content = dark ? '#0f1012' : '#f3f1ec';
+}
+mq.addEventListener && mq.addEventListener('change', applyTheme);
+$('btn-theme').onclick = () => { S.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; applyTheme(); paints[3](); save(); };
+
+/* ---------- tabs ---------- */
+function go(tab, scroll) {
+  if (!$('p-' + tab)) tab = 'patient';
+  S.tab = tab;
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + tab));
+  document.querySelectorAll('#nav button').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'); });
+  if (scroll) window.scrollTo(0, 0);
+  save();
+}
+$('nav').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.tab, true); };
+$('pt-chip').onclick = () => go('patient', true);
+
+/* ---------- reset with undo ---------- */
+let toastT;
+function toast(text, undo) {
+  $('toast-t').textContent = text; $('toast').classList.add('on');
+  $('toast-b').style.display = undo ? '' : 'none';
+  $('toast-b').onclick = () => { if (undo) undo(); $('toast').classList.remove('on'); };
+  clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 6000);
+}
+$('btn-reset').onclick = () => {
+  const old = { S: Object.assign({}, S), log: cloneLog() };
+  const apply = () => { syncFields(); paints.forEach(p => p()); save(); saveLog(); render(); };
+  Object.assign(S, PATIENT, CASE); LOG = LOGD();
+  apply();
+  toast(old.log.entries.length ? 'Новый пациент: поля и журнал сброшены' : 'Поля сброшены — новый пациент', () => { Object.assign(S, old.S); LOG = old.log; apply(); });
+};
+
+/* ---------- sheets, notes ---------- */
+$('btn-about').onclick = () => $('sh-about').classList.add('on');
+$('about-close').onclick = () => $('sh-about').classList.remove('on');
+document.querySelectorAll('.sheet-bg').forEach(bg => bg.addEventListener('click', e => { if (e.target === bg) bg.classList.remove('on'); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.sheet-bg.on').forEach(b => b.classList.remove('on')); });
+const notes = $('notes');
+try { notes.value = localStorage.getItem(LS.notes) || ''; } catch (e) {}
+notes.addEventListener('input', () => { try { localStorage.setItem(LS.notes, notes.value); } catch (e) {} });
+
+/* ===================== ДОЗЫ, ЖУРНАЛ, ПАЦИЕНТЫ, ЭКСПОРТ ===================== */
+const R = {};
+const fa = v => !Number.isFinite(v) ? '—' : v.toLocaleString('ru-RU', { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : Math.abs(v) >= 1 ? 2 : 3 });
+const fv = v => !Number.isFinite(v) ? '—' : v.toLocaleString('ru-RU', { maximumFractionDigits: v >= 10 ? 1 : v >= 1 ? 2 : 3 });
+const pad2 = n => String(n).padStart(2, '0');
+const fmtClock = t => { const d = new Date(t); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+const fmtEl = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + pad2(m) : m) + ':' + pad2(s % 60); };
+const fmtPlus = ms => { const m = Math.floor(ms / 60000); return '+' + Math.floor(m / 60) + ':' + pad2(m % 60); };
+const ago = ms => { const m = Math.floor(ms / 60000); return m < 1 ? 'только что' : m < 60 ? m + ' мин назад' : Math.floor(m / 60) + ' ч ' + (m % 60) + ' мин назад'; };
+const has = v => v != null && Number.isFinite(v);
+const onField = k => { if (/^d[A-Z]/.test(k)) onDrugField(k); };
+
+/* ---------- справочник препаратов (взрослые и дети; kg: [от, до, по умолчанию] на кг, fix: [от, до, по умолчанию] фиксированно) ---------- */
+const BAS = { tbw: 'факт.', abw: 'ABW', ibw: 'IBW', ffm: 'FFM' };
+const D = (id, g, name, unit, conc, o) => Object.assign({ id, g, name, unit, conc }, o);
+const DRUGS = [
+  D('fent', 'ind', 'Фентанил', 'мкг', 50, { kg: [1, 3, 2], basis: 'abw', rep: 30, note: 'Поддерживающие болюсы — обычно 0,5–1 мкг/кг.' }),
+  D('prop', 'ind', 'Пропофол', 'мг', 10, { kg: [1.5, 2.5, 2], basis: 'abw', note: 'Пожилым и при нестабильной гемодинамике — меньше; детям — больше (до 3–4 мг/кг).' }),
+  D('ket', 'ind', 'Кетамин', 'мг', 50, { kg: [1, 2, 1.5], note: 'Индукция. Анальгетические субанестетические дозы — 0,1–0,5 мг/кг.' }),
+  D('lido', 'ind', 'Лидокаин в/в', 'мг', 20, { kg: [1, 1.5, 1], basis: 'ibw', note: 'Болюс до 1,5 мг/кг. Учитывайте суммарную дозу вместе с местной анестезией.' }),
+  D('dex', 'adj', 'Дексаметазон', 'мг', 4, { fix: [4, 8, 4], kg: [0.1, 0.15, 0.15], cap: 5, note: 'Взрослым 4–8 мг; детям 0,15 мг/кг, не более 5 мг.' }),
+  D('ketop', 'adj', 'Кетопрофен', 'мг', 50, { fix: [50, 100, 100], note: 'До 300 мг/сут. Проверьте возрастные ограничения и противопоказания по инструкции.' }),
+  D('ond', 'adj', 'Ондансетрон', 'мг', 2, { fix: [4, 8, 4], kg: [0.05, 0.1, 0.1], cap: 4, note: 'Детям 0,1 мг/кг, не более 4 мг.' }),
+  D('para', 'adj', 'Парацетамол', 'мг', 10, { kg: [10, 15, 15], cap: 1000, basis: 'ibw', rep: 360, note: 'Не более 60 мг/кг/сут (4 г/сут). Новорождённым и недоношенным — другие дозы.' }),
+  D('txa', 'adj', 'Транексамовая кислота', 'мг', 50, { kg: [10, 15, 15], cap: 1000, note: 'Медленно в/в. При почечной недостаточности дозу снижают.' }),
+  D('mg', 'adj', 'Магния сульфат 25%', 'мг', 250, { kg: [25, 50, 30], cap: 2000, note: 'Вводить медленно, 10–20 мин; контроль АД и рефлексов.' }),
+  D('roc', 'nmb', 'Рокуроний', 'мг', 10, { kg: [0.6, 1.2, 0.6], basis: 'ibw', rep: 30, note: 'Интубация 0,6 мг/кг; RSI 1,0–1,2 мг/кг; поддержка 0,1–0,2 мг/кг.' }),
+  D('cis', 'nmb', 'Цисатракурий', 'мг', 2, { kg: [0.1, 0.2, 0.15], basis: 'ibw', rep: 40, note: 'Поддержка около 0,03 мг/кг.' }),
+  D('vec', 'nmb', 'Векуроний', 'мг', 2, { kg: [0.08, 0.15, 0.1], basis: 'ibw', rep: 30, note: 'Поддержка 0,01–0,015 мг/кг.' }),
+  D('pip', 'nmb', 'Пипекуроний', 'мг', 2, { kg: [0.05, 0.085, 0.07], basis: 'ibw', rep: 60, note: 'Длительное действие. Поддержка 0,01–0,015 мг/кг.' }),
+  D('sux', 'nmb', 'Суксаметоний', 'мг', 20, { kg: [1, 1.5, 1], note: 'RSI 1–1,5 мг/кг. Противопоказан при гиперкалиемии, злокачественной гипертермии в анамнезе и др.' }),
+  D('neo', 'nmb', 'Прозерин (неостигмин)', 'мг', 0.5, { kg: [0.03, 0.05, 0.04], cap: 5, note: 'Не ранее появления ответов на ТОФ (≥2). Обычно вместе с атропином.' }),
+  D('atrr', 'nmb', 'Атропин (с прозерином)', 'мг', 1, { kg: [0.01, 0.02, 0.015], note: 'Ориентир: 0,5 мг атропина на 1 мг прозерина.' }),
+  D('sug', 'nmb', 'Сугаммадекс', 'мг', 100, { kg: [2, 4, 2], note: '2 мг/кг — при ТОФ ≥2; 4 мг/кг — при PTC 1–2; 16 мг/кг — сразу после 1,2 мг/кг рокурония.' }),
+  D('atr', 'em', 'Атропин — брадикардия', 'мг', 1, { fix: [0.5, 1, 0.5], kg: [0.02, 0.02, 0.02], min: 0.1, cap: 0.5, note: 'Детям 0,02 мг/кг: не менее 0,1 мг, не более 0,5 мг за раз.' }),
+  D('eph', 'em', 'Эфедрин', 'мг', 5, { fix: [5, 10, 5], kg: [0.1, 0.2, 0.1], note: 'Концентрация — ваше разведение (5 мг/мл = 50 мг в 10 мл).' }),
+  D('phe', 'em', 'Фенилэфрин', 'мкг', 100, { fix: [50, 100, 50], kg: [1, 2, 1], note: 'Концентрация — ваше разведение (100 мкг/мл = 10 мг в 100 мл).' }),
+  D('epa', 'em', 'Адреналин — остановка кровообращения', 'мг', 0.1, { fix: [1, 1, 1], kg: [0.01, 0.01, 0.01], cap: 1, note: 'Каждые 3–5 мин по протоколу СЛР (0,1 мг/мл = 1 мг в 10 мл).' }),
+  D('epi', 'em', 'Адреналин в/м — анафилаксия', 'мг', 1, { fix: [0.5, 0.5, 0.5], kg: [0.01, 0.01, 0.01], cap: 0.5, note: 'В бедро, при необходимости повтор через 5 мин. В/в — только титрованием по протоколу.' }),
+  D('ami', 'em', 'Амиодарон — ФЖ/ЖТ без пульса', 'мг', 50, { fix: [300, 300, 300], kg: [5, 5, 5], cap: 300, note: 'После 3-го разряда; повторно 150 мг взрослым или 5 мг/кг детям.' }),
+  D('cacl', 'em', 'Кальция хлорид 10%', 'мг', 100, { kg: [10, 20, 20], cap: 1000, note: 'Медленно; предпочтительно через центральный доступ.' }),
+  D('dan', 'em', 'Дантролен (злокачественная гипертермия)', 'мг', 0.33, { kg: [2.5, 2.5, 2.5], note: 'Начальная доза 2,5 мг/кг, затем по 1 мг/кг до эффекта, обычно до 10 мг/кг. Концентрация зависит от препарата — проверьте.' })
+];
+let DOV = store.get(LS.drugs, {}); if (!DOV || typeof DOV !== 'object' || Array.isArray(DOV)) DOV = {};
+const wBasis = (b, B) => (b === 'tbw' || !B.adult) ? B.w : b === 'abw' ? B.abw : b === 'ibw' ? Math.min(B.w, B.ibw) : b === 'ffm' ? B.ffm : B.w;
+function dspec(d, B) {
+  const useFix = !!d.fix && (B.age >= 12 || !d.kg);
+  const base = useFix ? d.fix : d.kg;
+  const key = d.id + (d.fix && !useFix ? ':k' : '');
+  const od = DOV[d.id] || {}, ok = DOV[key] || {};
+  const basis = od.basis || d.basis || 'tbw';
+  return { d, key, mode: useFix ? 'fix' : 'kg', lo: ok.lo ?? base[0], hi: ok.hi ?? base[1], typ: ok.typ ?? base[2], basis,
+           conc: od.conc ?? d.conc, rep: od.rep ?? d.rep ?? 0, mass: useFix ? null : wBasis(basis, B) };
+}
+function dAmt(sp, dose) {
+  let a = sp.mode === 'kg' ? dose * sp.mass : dose;
+  if (sp.mode === 'kg') { if (sp.d.cap != null) a = Math.min(a, sp.d.cap); if (sp.d.min != null) a = Math.max(a, sp.d.min); }
+  return a;
+}
+const niceStep = x => { if (!(x > 0)) return 0.1; const c = [0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1, 5, 10, 50, 100], t = x / 10; return c.reduce((a, b) => Math.abs(Math.log(b / t)) < Math.abs(Math.log(a / t)) ? b : a); };
+
+/* ---------- журнал ---------- */
+const LOGD = () => ({ start: null, stop: null, entries: [], snooze: {} });
+let LOG = Object.assign(LOGD(), store.get(LS.log, {}));
+if (!Array.isArray(LOG.entries)) LOG.entries = [];
+if (!LOG.snooze || typeof LOG.snooze !== 'object') LOG.snooze = {};
+const saveLog = () => store.set(LS.log, LOG);
+const cloneLog = () => JSON.parse(JSON.stringify(LOG));
+function lastOf(id) { let r = null; LOG.entries.forEach(e => { if (e.id === id && (!r || e.t >= r.t)) r = e; }); return r; }
+function dueList() {
+  const now = Date.now(), out = [], B = body();
+  DRUGS.forEach(d => {
+    const l = lastOf(d.id); if (!l) return;
+    const rep = dspec(d, B).rep; if (!rep) return;
+    const mins = (now - l.t) / 60000;
+    if (mins >= rep && LOG.snooze[d.id] !== l.t) out.push({ d, mins, rep });
+  });
+  return out;
+}
+function sumsOf() {
+  const m = {};
+  LOG.entries.forEach(e => { if (e.note) return; const k = e.name + '|' + e.unit; const o = m[k] = m[k] || { name: e.name, unit: e.unit, a: 0, v: 0 }; o.a += e.amt; o.v += Number.isFinite(e.vol) ? e.vol : 0; });
+  return Object.values(m);
+}
+function logText() {
+  const st = LOG.start;
+  return LOG.entries.slice().sort((a, b) => a.t - b.t).map(e => `${fmtClock(e.t)}${st && e.t >= st ? ' (' + fmtPlus(e.t - st) + ')' : ''}  ${e.name}${e.note ? '' : ' ' + fa(e.amt) + ' ' + e.unit + (Number.isFinite(e.vol) ? ' (' + fv(e.vol) + ' мл)' : '')}`).join('\n');
+}
+const updTimer = () => { const el = $('tm'); if (el) el.textContent = LOG.start ? fmtEl((LOG.stop || Date.now()) - LOG.start) : '—'; };
+function addNote(text) { text = String(text || '').trim(); if (!text) return; LOG.entries.push({ t: Date.now(), name: text, note: true }); saveLog(); renderDoseArea(); }
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch (e) { try { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e2) { return false; } }
+}
+
+function renderLog() {
+  updTimer();
+  const st = LOG.start, run = st && !LOG.stop;
+  $('tm-s').textContent = !st ? 'Нажмите «Начать» в момент индукции — время в журнале пойдёт от неё.' : LOG.stop ? 'остановлен · начало в ' + fmtClock(st) : 'идёт с ' + fmtClock(st);
+  $('tm-btns').innerHTML = !st ? '<button class="btn pri" data-tm="start">Начать</button>'
+    : run ? '<button class="btn pri" data-tm="stop">Остановить</button><button class="btn" data-tm="reset">Сбросить таймер</button>'
+    : '<button class="btn" data-tm="reset">Сбросить таймер</button>';
+  const items = LOG.entries.map((e, i) => ({ e, i })).reverse();
+  html('log-list', items.length ? items.map(({ e, i }) =>
+    `<div class="li lg"><div><div class="n">${esc(e.name)}</div><div class="d">${fmtClock(e.t)}${st && e.t >= st ? ' · ' + fmtPlus(e.t - st) : ''}</div></div>` +
+    (e.note ? '' : `<div class="v">${fa(e.amt)} <small>${esc(e.unit)}</small><div class="d">${fv(e.vol)} мл</div></div>`) +
+    `<button class="x" data-del="${i}" aria-label="Удалить запись">×</button></div>`).join('')
+    : '<p class="hint" style="margin-top:0">Пока пусто. Откройте препарат на вкладке «Болюсы» и нажмите «Записать в журнал».</p>');
+  const sm = sumsOf();
+  html('log-tot', sm.length ? sm.map(o => LI(esc(o.name), '', fa(o.a), esc(o.unit), `${fa(o.a / S.weight)} ${esc(o.unit)}/кг · ${fv(o.v)} мл`)).join('') : '<p class="hint" style="margin-top:0">—</p>');
+}
+
+function drugRow(d, B) {
+  const sp = dspec(d, B), amt = dAmt(sp, sp.typ), ml = amt / sp.conc;
+  const rng = sp.lo === sp.hi ? fa(sp.lo) : fa(sp.lo) + '–' + fa(sp.hi);
+  const desc = sp.mode === 'kg' ? `${rng} ${d.unit}/кг · на ${B.adult ? BAS[sp.basis] : 'факт.'} ${nf(sp.mass, 0)} кг` : `${rng} ${d.unit}`;
+  const l = lastOf(d.id);
+  const last = l ? `<div class="d ${sp.rep && (Date.now() - l.t) / 60000 >= sp.rep ? 'warn' : ''}">последний: ${fa(l.amt)} ${esc(l.unit)}, ${ago(Date.now() - l.t)}</div>` : '';
+  return `<button class="li drug" data-drug="${d.id}"><div><div class="n">${esc(d.name)}</div><div class="d">${desc}</div>${last}</div><div class="v">${fa(amt)} <small>${d.unit}</small><div class="d">${fv(ml)} мл</div></div></button>`;
+}
+function renderDoseArea() {
+  const B = R.B || body();
+  const due = dueList();
+  $('due').innerHTML = due.map(x => `<div class="note due"><span><b>${esc(x.d.name)}</b>: прошло ${Math.floor(x.mins)} мин (повтор обычно через ~${fa(x.rep)}).</span><button data-snooze="${x.d.id}" aria-label="Скрыть напоминание">×</button></div>`).join('');
+  document.querySelector('#nav [data-tab="dose"]').classList.toggle('dot', due.length > 0);
+  ['bolus', 'em', 'log'].forEach(k => { $('d-' + k).hidden = S.doseTab !== k; });
+  if (S.doseTab === 'bolus') {
+    $('d-mass').textContent = B.adult ? `Расчёт на: факт. ${nf(B.w, 1)} кг · ABW ${nf(B.abw, 1)} · IBW ${nf(Math.min(B.w, B.ibw), 1)} · FFM ${nf(B.ffm, 1)} кг` : `Расчёт на фактическую массу ${nf(B.w, 1)} кг`;
+    html('dl-bolus', [['ind', 'Индукция и анальгезия'], ['adj', 'Профилактика и адъюванты'], ['nmb', 'Миорелаксанты и реверсия']].map(([g, t]) =>
+      `<div class="card"><h2>${t}</h2>${DRUGS.filter(d => d.g === g).map(d => drugRow(d, B)).join('')}</div>`).join(''));
+  } else if (S.doseTab === 'em') {
+    html('dl-em', `<h2>Препараты</h2>` + DRUGS.filter(d => d.g === 'em').map(d => drugRow(d, B)).join(''));
+    const w = B.w;
+    html('t-defib', B.age < 12
+      ? T('Первый разряд — 2 Дж/кг', nf(2 * w, 0), 'Дж', { hl: 1 }) + T('Повторные — 4 Дж/кг', nf(4 * w, 0), 'Дж')
+      : T('Взрослые', 'по прибору', '', { full: 1, s: 'Бифазный разряд обычно 120–200 Дж — по инструкции дефибриллятора' }));
+  } else renderLog();
+  if (curDrug) renderDrug();
+}
+
+/* ---------- карточка препарата ---------- */
+let curDrug = null;
+function fieldLab(k, l, u, step, min, max) {
+  const el = document.querySelector('[data-f="' + k + '"]');
+  el.querySelector('label').textContent = l; el.querySelector('.fu').textContent = u;
+  Object.assign(FIELDS[k], { l, u }, step != null ? { step } : {}, min != null ? { min } : {}, max != null ? { max } : {});
+}
+function openDrug(id) {
+  const d = DRUGS.find(x => x.id === id); if (!d) return;
+  curDrug = d;
+  const sp = dspec(d, body()), per = sp.mode === 'kg' ? d.unit + '/кг' : d.unit, st = niceStep(sp.typ);
+  fieldLab('dDose', 'Доза', per, st, 0, Math.max(sp.hi, sp.typ, 1) * 20);
+  fieldLab('dLo', 'Обычно от', per, st, 0, 1e6); fieldLab('dHi', 'Обычно до', per, st, 0, 1e6); fieldLab('dTyp', 'Доза по умолчанию', per, st, 0, 1e6);
+  fieldLab('dConc', 'Концентрация', d.unit + '/мл', niceStep(sp.conc), 0.001, 1e5);
+  fieldLab('dRepeat', 'Повтор через', 'мин', 5, 0, 720);
+  setField('dDose', sp.typ); setField('dLo', sp.lo); setField('dHi', sp.hi); setField('dTyp', sp.typ); setField('dConc', sp.conc); setField('dRepeat', sp.rep || null);
+  $('dr-name').textContent = d.name;
+  $('sh-drug').classList.add('on');
+  renderDrug();
+}
+function renderDrug() {
+  if (!curDrug) return;
+  const d = curDrug, B = R.B || body(), sp = dspec(d, B), dose = S.dDose, conc = S.dConc;
+  const amt = dAmt(sp, dose), ml = amt / conc;
+  $('dr-sub').textContent = sp.mode === 'kg' ? (B.adult ? `Расчёт на ${BAS[sp.basis]} массу ${nf(sp.mass, 1)} кг` : `Расчёт на фактическую массу ${nf(sp.mass, 1)} кг`) : 'Фиксированная доза';
+  $('dr-amt').textContent = fa(amt); $('dr-unit').textContent = d.unit;
+  $('dr-vol').textContent = Number.isFinite(ml) ? '= ' + fv(ml) + ' мл' : '';
+  $('dr-bas-w').hidden = sp.mode !== 'kg' || !B.adult;
+  $('dr-bas').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === sp.basis));
+  const vals = [...new Set([sp.lo, sp.typ, sp.hi])].sort((a, b) => a - b);
+  html('dr-chips', vals.map(v => `<button class="chip ${Math.abs(v - dose) < 1e-9 ? 'on' : ''}" data-dose="${v}">${fa(v)}${sp.mode === 'kg' ? '/кг' : ''} <small>· ${fa(dAmt(sp, v))} ${d.unit}</small></button>`).join(''));
+  const ns = [];
+  if (Number.isFinite(dose) && dose > sp.hi * 1.0001) ns.push('Доза выше обычного диапазона.');
+  if (sp.mode === 'kg' && d.cap != null && dose * sp.mass > d.cap) ns.push('Ограничено максимумом ' + fa(d.cap) + ' ' + d.unit + '.');
+  if (sp.mode === 'kg' && d.min != null && dose * sp.mass < d.min) ns.push('Поднято до минимума ' + fa(d.min) + ' ' + d.unit + '.');
+  if (d.fix && !d.kg && B.age < 12) ns.push('Для детей — по инструкции препарата.');
+  if (d.note) ns.push(d.note);
+  $('dr-note').innerHTML = ns.map(esc).join('<br>');
+}
+function onDrugField(k) {
+  if (!curDrug || k === 'dDose') return;
+  const B = body(), sp = dspec(curDrug, B), v = S[k];
+  const od = DOV[curDrug.id] = DOV[curDrug.id] || {}, ok = DOV[sp.key] = DOV[sp.key] || {};
+  if (k === 'dLo' && has(v)) ok.lo = v;
+  if (k === 'dHi' && has(v)) ok.hi = v;
+  if (k === 'dTyp' && has(v)) ok.typ = v;
+  if (k === 'dConc' && has(v) && v > 0) od.conc = v;
+  if (k === 'dRepeat') od.rep = v == null ? 0 : (has(v) ? v : od.rep || 0);
+  store.set(LS.drugs, DOV);
+}
+$('dl-bolus').onclick = $('dl-em').onclick = e => { const b = e.target.closest('[data-drug]'); if (b) openDrug(b.dataset.drug); };
+$('dr-close').onclick = () => $('sh-drug').classList.remove('on');
+$('dr-bas').onclick = e => { const b = e.target.closest('button'); if (!b || !curDrug) return; (DOV[curDrug.id] = DOV[curDrug.id] || {}).basis = b.dataset.v; store.set(LS.drugs, DOV); render(); };
+$('dr-chips').onclick = e => { const b = e.target.closest('[data-dose]'); if (!b) return; setField('dDose', +b.dataset.dose); render(); };
+$('dr-reset').onclick = () => { if (!curDrug) return; delete DOV[curDrug.id]; delete DOV[curDrug.id + ':k']; store.set(LS.drugs, DOV); openDrug(curDrug.id); render(); };
+$('dr-log').onclick = () => {
+  const d = curDrug; if (!d) return;
+  const sp = dspec(d, body()), amt = dAmt(sp, S.dDose), ml = amt / S.dConc;
+  if (!Number.isFinite(amt)) return;
+  const e = { t: Date.now(), id: d.id, name: d.name, amt, unit: d.unit, vol: ml };
+  LOG.entries.push(e); saveLog();
+  $('sh-drug').classList.remove('on');
+  renderDoseArea();
+  toast(`Записано: ${d.name} ${fa(amt)} ${d.unit}`, () => { LOG.entries = LOG.entries.filter(x => x !== e); saveLog(); renderDoseArea(); });
+};
+$('due').onclick = e => { const b = e.target.closest('[data-snooze]'); if (!b) return; const l = lastOf(b.dataset.snooze); if (l) { LOG.snooze[b.dataset.snooze] = l.t; saveLog(); renderDoseArea(); } };
+
+/* ---------- таймер и события ---------- */
+$('tm-btns').onclick = e => {
+  const b = e.target.closest('[data-tm]'); if (!b) return;
+  if (b.dataset.tm === 'start') { LOG.start = Date.now(); LOG.stop = null; LOG.entries.push({ t: LOG.start, name: 'Начало анестезии', note: true }); }
+  else if (b.dataset.tm === 'stop') { LOG.stop = Date.now(); LOG.entries.push({ t: LOG.stop, name: 'Конец анестезии', note: true }); }
+  else { const old = cloneLog(); LOG.start = null; LOG.stop = null; saveLog(); renderDoseArea(); toast('Таймер сброшен', () => { LOG = old; saveLog(); renderDoseArea(); }); return; }
+  saveLog(); renderDoseArea();
+};
+$('ev-chips').onclick = e => { const b = e.target.closest('[data-ev]'); if (b) addNote(b.dataset.ev); };
+$('ev-add').onclick = () => { addNote($('ev-text').value); $('ev-text').value = ''; };
+$('ev-text').addEventListener('keydown', e => { if (e.key === 'Enter') { addNote($('ev-text').value); $('ev-text').value = ''; } });
+$('log-list').onclick = e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  const old = cloneLog(); LOG.entries.splice(+b.dataset.del, 1); saveLog(); renderDoseArea();
+  toast('Запись удалена', () => { LOG = old; saveLog(); renderDoseArea(); });
+};
+$('log-copy').onclick = () => copyText(logText() || 'Журнал пуст').then(ok => toast(ok ? 'Журнал скопирован' : 'Не удалось скопировать'));
+$('log-clear').onclick = () => {
+  if (!LOG.entries.length && !LOG.start) return;
+  const old = cloneLog(); LOG = LOGD(); saveLog(); renderDoseArea();
+  toast('Журнал очищен', () => { LOG = old; saveLog(); renderDoseArea(); });
+};
+let tickN = 0;
+setInterval(() => { if (document.hidden) return; updTimer(); if (++tickN % 20 === 0) renderDoseArea(); }, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) renderDoseArea(); });
+
+/* ---------- апноэ ---------- */
+function renderApnea(B) {
+  const f = B.bmi > 30 ? clamp(1 - 0.02 * (B.bmi - 30), 0.5, 1) : 1;
+  const frc = B.adult ? 30 * B.ibw * f : 25 * B.w;
+  const vo2 = B.vo2 * S.vo2k, o2s = frc * Math.max(0, S.preFe - 0.08), t = o2s / vo2;
+  const tone = !Number.isFinite(t) ? '' : t < 3 ? 'danger' : t < 5 ? 'warn' : 'ok';
+  html('t-apnea', T('FRC (оценка)', nf(frc / 1000, 1), 'л') + T('Запас O₂ до ≈ 90%', nf(o2s, 0), 'мл') + T('VO₂ в модели', nf(vo2, 0), 'мл/мин') +
+    T('До SpO₂ ≈ 90%', Number.isFinite(t) ? Math.floor(t) + ' мин ' + pad2(Math.round((t % 1) * 60)) + ' с' : '—', '', { hl: 1, tone }));
+  $('hint-apnea').textContent = 'Грубая модель: FRC × (FeO₂ − 8%) / VO₂ по Броди. FRC ≈ 30 мл/кг IBW (при ИМТ > 30 меньше), у детей ≈ 25 мл/кг. Для сравнения у Benumof: взрослый 70 кг ≈ 9 мин, ребёнок 10 кг ≈ 4 мин, ожирение 127 кг ≈ 3 мин. В реальности короче при шунте, анемии, лихорадке, беременности; удлиняют положение с приподнятым изголовьем и апнеическая оксигенация. Ориентируйтесь на SpO₂.';
+}
+
+/* ---------- электролиты и КОС ---------- */
+function renderLytes(B) {
+  const { na, cl, hco3, alb, ca, be, kDose, naT } = S;
+  let ag = '';
+  if (has(na) && has(cl) && has(hco3)) {
+    const g = na - cl - hco3, gc = has(alb) ? g + 0.25 * (44 - alb) : null;
+    ag += T('Анионный интервал', nf(g, 0), 'ммоль/л', { tone: g > 12 ? 'warn' : '', s: 'норма 8–12' });
+    if (gc != null) ag += T('АИ с поправкой на альбумин', nf(gc, 0), 'ммоль/л', { tone: gc > 12 ? 'warn' : '', hl: 1 });
+  }
+  if (has(ca) && has(alb)) { const c = ca + 0.02 * (40 - alb); ag += T('Ca с поправкой на альбумин', nf(c, 2), 'ммоль/л', { tone: c < 2.15 || c > 2.55 ? 'warn' : 'ok', s: 'норма 2,15–2,55' }); }
+  html('t-ag', ag);
+  if (has(be) && be > 0) {
+    const mm = 0.3 * B.w * be;
+    html('t-hco3', T('NaHCO₃, расчёт', nf(mm, 0), 'ммоль') + T('8,4% (1 ммоль/мл)', nf(mm, 0), 'мл') + T('Сначала половина', nf(mm / 2, 0), 'мл 8,4%', { hl: 1, full: 1, s: 'или ' + nf(mm / 2 / 0.476, 0) + ' мл 4%' }));
+  } else html('t-hco3', '');
+  if (has(kDose) && kDose > 0) html('t-k', T('KCl 4%', nf(kDose / 0.537, 0), 'мл', { hl: 1 }) + T('Не быстрее', nf(kDose / 10, 1), 'ч', { s: 'при ≤ 10 ммоль/ч' })); else html('t-k', '');
+  const nn = $('n-na'); nn.textContent = ''; nn.className = 'note';
+  if (has(na) && has(naT) && naT > na) {
+    const tbw = (B.age < 12 || S.sex === 'm') ? 0.6 : 0.5, mm = tbw * B.w * (naT - na);
+    html('t-na', T('Дефицит Na⁺', nf(mm, 0), 'ммоль') + T('3% NaCl', nf(mm / 0.513, 0), 'мл', { hl: 1 }));
+    if (naT - na > 10) nn.textContent = 'Прирост больше 10 ммоль/л — не быстрее 8–10 ммоль/л за сутки, чтобы не спровоцировать осмотическую демиелинизацию.';
+  } else html('t-na', '');
+}
+
+/* ---------- дети ---------- */
+const PED = [['до 1 мес', 100, 180, 30, 60, '≥ 60', 0, 1 / 12], ['1–12 мес', 100, 160, 30, 50, '≥ 70', 1 / 12, 1], ['1–3 года', 90, 150, 24, 40, '≥ 72–76', 1, 3],
+             ['3–6 лет', 80, 140, 22, 34, '≥ 76–82', 3, 6], ['6–12 лет', 70, 120, 18, 30, '≥ 82–90', 6, 12], ['старше 12', 60, 100, 12, 20, '≥ 90', 12, 999]];
+function renderPeds(B) {
+  const a = B.age;
+  html('t-ped', a >= 1 && a <= 10 ? T('Масса по возрасту', nf((a + 4) * 2, 0), 'кг', { s: '(возраст + 4) × 2' }) + T('Нижний порог САД', nf(70 + 2 * a, 0), 'мм рт. ст.', { s: '70 + 2 × возраст' }) : '');
+  html('tbl-ped', '<thead><tr><th>Возраст</th><th>ЧСС<br>уд/мин</th><th>ЧДД<br>/мин</th><th>САД<br>мм рт. ст.</th></tr></thead><tbody>' +
+    PED.map(r => `<tr class="${a >= r[6] && a < r[7] ? 'me' : ''}"><td>${r[0]}</td><td>${r[1]}–${r[2]}</td><td>${r[3]}–${r[4]}</td><td>${r[5]}</td></tr>`).join('') + '</tbody>');
+}
+
+/* ---------- сохранённые пациенты ---------- */
+let PTS = store.get(LS.pts, []); if (!Array.isArray(PTS)) PTS = [];
+const SNAP_KEYS = Object.keys(DEF).filter(k => !/^d[A-Z]/.test(k) && k !== 'tab' && k !== 'theme' && k !== 'doseTab');
+function renderPts() {
+  html('pt-list', PTS.length ? PTS.map((p, i) => `<div class="li lg"><div><div class="n">${esc(p.name)}</div><div class="d">${esc(p.sub)}</div></div><button class="btn sm" data-ptopen="${i}">Открыть</button><button class="x" data-ptdel="${i}" aria-label="Удалить">×</button></div>`).join('')
+    : '<p class="hint" style="margin-top:0">Пока нет сохранённых пациентов.</p>');
+}
+$('pt-save').onclick = () => { $('pt-name').value = `${S.sex === 'm' ? 'М' : 'Ж'} ${ageText()}, ${nf(S.weight, 0)} кг`; $('sh-pt').classList.add('on'); setTimeout(() => $('pt-name').select(), 50); };
+$('pt-cancel').onclick = () => $('sh-pt').classList.remove('on');
+$('pt-do').onclick = () => {
+  const snap = {}; SNAP_KEYS.forEach(k => { snap[k] = S[k]; });
+  PTS.unshift({ id: Date.now(), name: $('pt-name').value.trim() || 'Пациент', sub: `${ageText()} · ${nf(S.height, 0)} см · ${nf(S.weight, 1)} кг · ${fmtClock(Date.now())}`, S: snap, log: cloneLog() });
+  PTS = PTS.slice(0, 30); store.set(LS.pts, PTS); $('sh-pt').classList.remove('on'); renderPts(); toast('Пациент сохранён');
+};
+function openPt(i) {
+  const p = PTS[i]; if (!p) return;
+  const old = { S: Object.assign({}, S), log: cloneLog() };
+  const apply = () => { syncFields(); paints.forEach(q => q()); save(); saveLog(); render(); };
+  SNAP_KEYS.forEach(k => { if (p.S[k] !== undefined) S[k] = p.S[k]; });
+  LOG = Object.assign(LOGD(), JSON.parse(JSON.stringify(p.log || {})));
+  apply();
+  toast('Открыт: ' + p.name, () => { Object.assign(S, old.S); LOG = old.log; apply(); });
+}
+$('pt-list').onclick = e => {
+  const o = e.target.closest('[data-ptopen]'), d = e.target.closest('[data-ptdel]');
+  if (o) openPt(+o.dataset.ptopen);
+  if (d) { const old = PTS.slice(); PTS.splice(+d.dataset.ptdel, 1); store.set(LS.pts, PTS); renderPts(); toast('Пациент удалён', () => { PTS = old; store.set(LS.pts, PTS); renderPts(); }); }
+};
+
+/* ---------- сводка ---------- */
+function summaryText() {
+  const B = R.B || body(), sevo = S.agent === 'sevo', n2o = S.carrier === 'n2o', M = R.M || macNow(), d = sevo ? 2 : 1, L = [];
+  L.push('Калькулятор анестезиолога — сводка, ' + new Date().toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' }));
+  L.push(`Пациент: ${S.sex === 'm' ? 'муж.' : 'жен.'}, ${ageText()}, ${nf(S.height, 0)} см, ${nf(S.weight, 1)} кг, ИМТ ${nf(B.bmi, 1)}`);
+  if (B.adult) L.push(`Массы: IBW ${nf(B.ibw, 1)} · ABW ${nf(B.abw, 1)} · PBW ${nf(B.pbw, 1)} · FFM ${nf(B.ffm, 1)} кг; ППТ ${nf(B.bsa, 2)} м²`);
+  L.push(`VO₂ (Броди): ${nf(B.vo2, 0)} мл/мин`);
+  L.push(`${sevo ? 'Севофлуран' : 'Десфлуран'}${n2o ? ' + 65% N₂O' : ''}: 1 MAC ${nf(M.mac, d)}%, MACawake ${nf(M.awake, d)}%` + (has(S.et) ? `; Et ${nf(S.et, 1)}% = ${nf(S.et / M.mac, 2)} MAC` : ''));
+  L.push(`Поток: FGF ${nf(S.fgf, 1)} л/мин, FiO₂ ${nf(S.fio2, 0)}%, испаритель ${nf(S.vap, 1)}% — около ${nf(R.lh, 1)} мл/ч жидкого анестетика`);
+  L.push(`ИВЛ: VT ${nf(R.vt, 0)} мл (${nf(S.vtMlkg, 1)} мл/кг), ЧД ${nf(S.rr, 0)}/мин, MV ${nf(R.mv, 1)} л/мин, PEEP ${nf(S.peep, 0)}` + (has(S.pplat) ? `, Pplat ${nf(S.pplat, 0)}, ΔP ${nf(S.pplat - S.peep, 0)}` : ''));
+  L.push(`Жидкости: поддержка ${nf(R.maint, 0)} мл/ч; ОЦК ${nf(R.ebv, 0)} мл; допустимая кровопотеря ${nf(R.abl, 0)} мл (Ht ${nf(S.hct0, 0)} → ${nf(S.hctMin, 0)}%)`);
+  if (LOG.entries.length) {
+    L.push('', 'Журнал:', logText());
+    const sm = sumsOf(); if (sm.length) L.push('Итого: ' + sm.map(o => `${o.name} ${fa(o.a)} ${o.unit} (${fa(o.a / S.weight)} ${o.unit}/кг)`).join('; '));
+  }
+  L.push('', 'Справочный расчёт, не заменяет клиническое суждение.');
+  return L.join('\n');
+}
+$('btn-export').onclick = () => { $('ex-text').value = summaryText(); $('ex-share').hidden = !navigator.share; $('sh-export').classList.add('on'); };
+$('ex-close').onclick = () => $('sh-export').classList.remove('on');
+$('ex-copy').onclick = () => copyText($('ex-text').value).then(ok => toast(ok ? 'Сводка скопирована' : 'Не удалось скопировать'));
+$('ex-share').onclick = () => { navigator.share({ title: 'Сводка', text: $('ex-text').value }).catch(() => {}); };
+$('ex-print').onclick = () => { $('print-sum').textContent = $('ex-text').value; window.print(); };
+
+function renderMore(B) { renderApnea(B); renderLytes(B); renderPeds(B); renderPts(); renderDoseArea(); }
+paints.push(seg('seg-dose', 'doseTab'), seg('seg-fe', 'preFe', null, true), seg('seg-vk', 'vo2k', null, true));
+
+/* ---------- init ---------- */
+applyTheme(); syncFields(); go(S.tab); render();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
