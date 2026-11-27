@@ -286,6 +286,19 @@ button.li:active { background: var(--sunken); }
   #print-sum { display: block; white-space: pre-wrap; font: 12pt/1.5 ui-monospace, Menlo, monospace; color: #000; }
   html, body { background: #fff !important; }
 }
+
+/* ---------- шкалы риска ---------- */
+.rk { display: flex; flex-wrap: wrap; gap: 6px; }
+.rk .chip { text-align: left; line-height: 1.25; padding: 9px 12px; font-family: var(--font); font-weight: 500; }
+.rk .chip::before { content: ""; display: inline-block; width: 15px; height: 15px; margin: 0 7px -3px 0; border-radius: 5px; border: 1.5px solid var(--faint); box-sizing: border-box; }
+.rk .chip.on::before { border-color: currentColor; background: currentColor; box-shadow: inset 0 0 0 2.5px var(--accent); }
+.rk .chip.auto { opacity: .75; }
+.rk .chip.auto small { margin-left: 4px; }
+summary .sum-val.ok { color: var(--ok); } summary .sum-val.warn { color: var(--warn); } summary .sum-val.danger { color: var(--danger); }
+.tile.txt .tv { font-size: .95rem; font-weight: 600; line-height: 1.35; letter-spacing: 0; }
+summary .sum-val { white-space: nowrap; }
+.asa { display: grid; grid-template-columns: repeat(6, 1fr); height: auto; }
+.asa button { height: 40px; }
 </style>
 </head>
 <body>
@@ -332,6 +345,25 @@ button.li:active { background: var(--sunken); }
         <div class="tiles" id="t-body2"></div>
         <p class="hint">IBW Devine: ♂ 50 + 2,3×(дюймы−60), ♀ 45,5 + 2,3×(дюймы−60). ABW = IBW + 0,4×(факт − IBW). Безжировая масса (FFM) — Janmahasatian 2005: ♂ 9270·w/(6680+216·ИМТ), ♀ 9270·w/(8780+244·ИМТ). LBM James: ♂ 1,1w − 128(w/h)², ♀ 1,07w − 148(w/h)². ППТ — Mosteller.</p>
       </div>
+    </details>
+    <h1 style="margin-top:22px">Оценка риска</h1>
+    <div class="card">
+      <h2>Физический статус ASA</h2>
+      <div class="seg plain asa" id="seg-asa"><button data-v="1">I</button><button data-v="2">II</button><button data-v="3">III</button><button data-v="4">IV</button><button data-v="5">V</button><button data-v="6">VI</button></div>
+      <div class="row" style="margin-top:8px"><button class="chip" id="asa-e" style="margin:0">E — экстренная операция</button></div>
+      <p class="hint" id="asa-d"></p>
+    </div>
+    <details class="card" id="rk-ponv">
+      <summary><h2 id="rk-ponv-h">Тошнота и рвота (Apfel)</h2><span class="sum-val" id="rk-ponv-v"></span></summary>
+      <div class="body"><div class="rk" id="rk-ponv-c"></div><div class="tiles" id="rk-ponv-t" style="margin-top:12px"></div><p class="hint" id="rk-ponv-n"></p></div>
+    </details>
+    <details class="card" id="rk-sb">
+      <summary><h2>Апноэ сна (STOP-BANG)</h2><span class="sum-val" id="rk-sb-v"></span></summary>
+      <div class="body"><div class="rk" id="rk-sb-c"></div><div class="tiles" id="rk-sb-t" style="margin-top:12px"></div><p class="hint">Chung 2008/2016. Высокий риск также при ≥ 2 баллах из STOP вместе с мужским полом, ИМТ &gt; 35 или окружностью шеи &gt; 40 см. Подумайте о трудной масочной вентиляции, осторожности с опиоидами и мониторинге после операции.</p></div>
+    </details>
+    <details class="card" id="rk-rcri">
+      <summary><h2>Кардиальный риск (RCRI, Lee)</h2><span class="sum-val" id="rk-rcri-v"></span></summary>
+      <div class="body"><div class="rk" id="rk-rcri-c"></div><div class="tiles" id="rk-rcri-t" style="margin-top:12px"></div><p class="hint">Lee 1999 — частота крупных кардиальных осложнений; в скобках — оценка риска смерти, ИМ или остановки сердца за 30 дней по рекомендациям CCS 2017 (Duceppe). Для внесердечных операций у взрослых.</p></div>
     </details>
     <div class="card">
       <h2>Сохранённые пациенты</h2>
@@ -660,7 +692,7 @@ const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ==
                 set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
 /* ---------- state ---------- */
-const PATIENT = { sex: 'm', age: 40, ageUnit: 'y', height: 175, weight: 70 };
+const PATIENT = { sex: 'm', age: 40, ageUnit: 'y', height: 175, weight: 70, asa: '', asaE: false, risk: '' };
 const CASE = { agent: 'sevo', carrier: 'o2', et: null, fgf: 1, fio2: 50, duration: 60, vap: 2,
                vtMlkg: 6, rr: 12, peep: 5, pplat: null, hct0: 40, hctMin: 25, fastH: 8,
                preFe: 0.9, vo2k: 1, na: null, cl: null, hco3: null, alb: null, ca: null, be: null, kDose: null, naT: 135 };
@@ -1395,6 +1427,7 @@ function summaryText() {
   L.push(`Пациент: ${S.sex === 'm' ? 'муж.' : 'жен.'}, ${ageText()}, ${nf(S.height, 0)} см, ${nf(S.weight, 1)} кг, ИМТ ${nf(B.bmi, 1)}`);
   if (B.adult) L.push(`Массы: IBW ${nf(B.ibw, 1)} · ABW ${nf(B.abw, 1)} · PBW ${nf(B.pbw, 1)} · FFM ${nf(B.ffm, 1)} кг; ППТ ${nf(B.bsa, 2)} м²`);
   L.push(`VO₂ (Броди): ${nf(B.vo2, 0)} мл/мин`);
+  const rl = riskLines(B); if (rl.length) L.push('Риск: ' + rl.join('; '));
   L.push(`${sevo ? 'Севофлуран' : 'Десфлуран'}${n2o ? ' + 65% N₂O' : ''}: 1 MAC ${nf(M.mac, d)}%, MACawake ${nf(M.awake, d)}%` + (has(S.et) ? `; Et ${nf(S.et, 1)}% = ${nf(S.et / M.mac, 2)} MAC` : ''));
   L.push(`Поток: FGF ${nf(S.fgf, 1)} л/мин, FiO₂ ${nf(S.fio2, 0)}%, испаритель ${nf(S.vap, 1)}% — около ${nf(R.lh, 1)} мл/ч жидкого анестетика`);
   L.push(`ИВЛ: VT ${nf(R.vt, 0)} мл (${nf(S.vtMlkg, 1)} мл/кг), ЧД ${nf(S.rr, 0)}/мин, MV ${nf(R.mv, 1)} л/мин, PEEP ${nf(S.peep, 0)}` + (has(S.pplat) ? `, Pplat ${nf(S.pplat, 0)}, ΔP ${nf(S.pplat - S.peep, 0)}` : ''));
@@ -1412,7 +1445,77 @@ $('ex-copy').onclick = () => copyText($('ex-text').value).then(ok => toast(ok ? 
 $('ex-share').onclick = () => { navigator.share({ title: 'Сводка', text: $('ex-text').value }).catch(() => {}); };
 $('ex-print').onclick = () => { $('print-sum').textContent = $('ex-text').value; window.print(); };
 
-function renderMore(B) { renderApnea(B); renderLytes(B); renderPeds(B); renderPts(); renderDoseArea(); }
+
+/* ---------- шкалы риска ---------- */
+const rkOn = id => S.risk.split(',').includes(id);
+function rkToggle(id) { const a = S.risk.split(',').filter(Boolean), i = a.indexOf(id); if (i < 0) a.push(id); else a.splice(i, 1); S.risk = a.join(','); save(); render(); }
+const ASA_D = ['', 'здоровый пациент', 'лёгкое системное заболевание', 'тяжёлое системное заболевание', 'тяжёлое заболевание, постоянно угрожающее жизни', 'умирающий, не выживет без операции', 'смерть мозга, донор органов'];
+const APFEL = [['fem', 'Женский пол', B => B.s === 'f'], ['nsmk', 'Не курит'], ['ponv', 'ПОТР или укачивание в анамнезе'], ['opi', 'Опиоиды после операции']];
+const POVOC = [['dur30', 'Операция ≥ 30 мин'], ['age3', 'Возраст ≥ 3 лет', B => B.age >= 3], ['strab', 'Операция по поводу косоглазия'], ['ponvf', 'ПОТР у ребёнка или ПОТР у родителей/братьев/сестёр']];
+const SB = [['snore', 'Громкий храп'], ['tired', 'Дневная сонливость'], ['obs', 'Остановки дыхания во сне (замечали)'], ['htn', 'Артериальная гипертензия'],
+            ['bmi35', 'ИМТ > 35', B => B.bmi > 35], ['age50', 'Возраст > 50 лет', B => B.age > 50], ['neck', 'Окружность шеи > 40 см'], ['male', 'Мужской пол', B => B.s === 'm']];
+const RCRI = [['hrs', 'Операция высокого риска: внутрибрюшинная, внутригрудная или на сосудах выше паха'], ['ihd', 'ИБС'], ['chf', 'Сердечная недостаточность'],
+              ['cvd', 'Инсульт или ТИА в анамнезе'], ['ins', 'Сахарный диабет на инсулине'], ['cr', 'Креатинин > 177 мкмоль/л']];
+const rkVal = (it, B) => it[2] ? !!it[2](B) : rkOn(it[0]);
+const rkCount = (list, B) => list.reduce((n, it) => n + (rkVal(it, B) ? 1 : 0), 0);
+const rkTouched = list => list.some(it => !it[2] && rkOn(it[0]));
+function rkChips(id, list, B) {
+  html(id, list.map(it => { const on = rkVal(it, B), auto = !!it[2];
+    return `<button class="chip ${on ? 'on' : ''} ${auto ? 'auto' : ''}" ${auto ? 'disabled' : `data-rk="${it[0]}"`} aria-pressed="${on}">${it[1]}${auto ? '<small>авто</small>' : ''}</button>`; }).join(''));
+}
+function riskCalc(B) {
+  const kid = B.age < 18, o = { kid };
+  if (kid) { o.ponvN = rkCount(POVOC, B); o.ponvP = [9, 10, 30, 55, 70][o.ponvN]; }
+  else { o.ponvN = rkCount(APFEL, B); o.ponvP = [10, 21, 39, 61, 79][o.ponvN]; }
+  o.sbN = rkCount(SB, B);
+  const stop = ['snore', 'tired', 'obs', 'htn'].filter(rkOn).length;
+  o.sbHigh = o.sbN >= 5 || (stop >= 2 && (B.s === 'm' || B.bmi > 35 || rkOn('neck')));
+  o.sbCat = o.sbHigh ? ['высокий', 'danger'] : o.sbN >= 3 ? ['промежуточный', 'warn'] : ['низкий', 'ok'];
+  o.rcN = rkCount(RCRI, B);
+  const c = Math.min(o.rcN, 3);
+  o.rcLee = [0.4, 0.9, 6.6, 11][c]; o.rcCcs = [3.9, 6.0, 10.1, 15.0][c]; o.rcClass = ['I', 'II', 'III', 'IV'][c];
+  return o;
+}
+function renderRisk(B) {
+  const r = riskCalc(B);
+  $('seg-asa').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.asa));
+  $('asa-e').classList.toggle('on', S.asaE);
+  $('asa-d').textContent = S.asa ? `ASA ${['', 'I', 'II', 'III', 'IV', 'V', 'VI'][+S.asa]}${S.asaE ? 'E' : ''} — ${ASA_D[+S.asa]}` : 'Нажмите класс, чтобы он попал в сводку и в сохранённого пациента.';
+  // ПОТР
+  $('rk-ponv-h').textContent = r.kid ? 'Рвота у детей (POVOC)' : 'Тошнота и рвота (Apfel)';
+  rkChips('rk-ponv-c', r.kid ? POVOC : APFEL, B);
+  const pt = r.ponvP >= 50 ? 'danger' : r.ponvP >= 30 ? 'warn' : 'ok';
+  $('rk-ponv-v').textContent = `${r.ponvN}/4 · ${r.ponvP}%`; $('rk-ponv-v').className = 'sum-val ' + pt;
+  const ag = r.kid ? (r.ponvN >= 2 ? '2 препарата и более (дексаметазон + ондансетрон)' : r.ponvN === 1 ? '1–2 препарата' : 'по показаниям')
+    : (r.ponvN >= 3 ? '3–4 вмешательства: дексаметазон + ондансетрон + ещё одно (например, ТВА пропофолом, меньше опиоидов)' : r.ponvN >= 1 ? '2 препарата: например, дексаметазон + ондансетрон' : 'обычно не нужна');
+  html('rk-ponv-t', T('Баллы', r.ponvN, 'из 4') + T(r.kid ? 'Риск рвоты' : 'Риск ПОТР', r.ponvP, '%', { tone: pt, hl: !pt }) + T('Профилактика', ag, '', { full: 1, tone: 'txt' }));
+  $('rk-ponv-n').textContent = r.kid ? 'Eberhart 2004, дети. Профилактика по консенсусу Gan 2020. Дозы — во вкладке «Дозы».'
+    : 'Apfel 1999. Профилактика по 4-му консенсусу (Gan 2020); при ≥ 1 факторе риска — мультимодально. Дозы — во вкладке «Дозы».';
+  // STOP-BANG
+  $('rk-sb').hidden = r.kid; $('rk-rcri').hidden = r.kid;
+  if (r.kid) return;
+  rkChips('rk-sb-c', SB, B);
+  $('rk-sb-v').textContent = `${r.sbN}/8 · ${r.sbCat[0]}`; $('rk-sb-v').className = 'sum-val ' + r.sbCat[1];
+  html('rk-sb-t', T('Баллы', r.sbN, 'из 8') + T('Риск СОАС', r.sbCat[0], '', { tone: r.sbCat[1] }));
+  // RCRI
+  rkChips('rk-rcri-c', RCRI, B);
+  const rt = r.rcN >= 2 ? 'danger' : r.rcN === 1 ? 'warn' : 'ok';
+  $('rk-rcri-v').textContent = `${r.rcN} · кл. ${r.rcClass}`; $('rk-rcri-v').className = 'sum-val ' + rt;
+  html('rk-rcri-t', T('Факторы', r.rcN, 'из 6') + T('Класс', r.rcClass, '') + T('Риск осложнений', `${nf(r.rcLee, 1)}%`, '', { tone: rt, full: 1, s: `по CCS 2017: ${nf(r.rcCcs, 1)}% (смерть, ИМ, остановка сердца за 30 дней)` }));
+}
+function riskLines(B) {
+  const r = riskCalc(B), L = [];
+  if (S.asa) L.push(`ASA ${['', 'I', 'II', 'III', 'IV', 'V', 'VI'][+S.asa]}${S.asaE ? 'E' : ''}`);
+  if (rkTouched(r.kid ? POVOC : APFEL)) L.push(`${r.kid ? 'POVOC' : 'Apfel'} ${r.ponvN}/4 (${r.ponvP}%)`);
+  if (!r.kid && rkTouched(SB)) L.push(`STOP-BANG ${r.sbN}/8 — ${r.sbCat[0]} риск`);
+  if (!r.kid && rkTouched(RCRI)) L.push(`RCRI ${r.rcN} (класс ${r.rcClass}, ${nf(r.rcLee, 1)}%)`);
+  return L;
+}
+document.querySelectorAll('.rk').forEach(el => el.addEventListener('click', e => { const b = e.target.closest('[data-rk]'); if (b) rkToggle(b.dataset.rk); }));
+$('seg-asa').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.asa = S.asa === b.dataset.v ? '' : b.dataset.v; save(); render(); };
+$('asa-e').onclick = () => { S.asaE = !S.asaE; save(); render(); };
+
+function renderMore(B) { renderRisk(B); renderApnea(B); renderLytes(B); renderPeds(B); renderPts(); renderDoseArea(); }
 paints.push(seg('seg-dose', 'doseTab'), seg('seg-fe', 'preFe', null, true), seg('seg-vk', 'vo2k', null, true));
 
 /* ---------- init ---------- */
