@@ -7,7 +7,7 @@ from threading import Thread
 from playwright.sync_api import sync_playwright,expect
 ROOT=Path(__file__).parent
 files=['index.html','sw.js','manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png']
-old={p:subprocess.check_output(['git','show','3599619:'+p],cwd=ROOT) for p in files}
+old={p:subprocess.check_output(['git','show','ea221d1:'+p],cwd=ROOT) for p in files}
 new={p:(ROOT/p).read_bytes() for p in files}
 current=old
 class Handler(BaseHTTPRequestHandler):
@@ -39,13 +39,15 @@ try:
     p.evaluate('window.oldCalcController = navigator.serviceWorker.controller')
     current=new
     p.evaluate('navigator.serviceWorker.ready.then(r=>r.update())')
-    p.wait_for_function("caches.keys().then(keys=>keys.includes('anesth-calc-v6')&&!keys.includes('anesth-calc-v5'))")
+    p.wait_for_function("caches.keys().then(keys=>keys.includes('anesth-calc-v7')&&!keys.includes('anesth-calc-v6'))")
     p.wait_for_function('navigator.serviceWorker.controller && navigator.serviceWorker.controller !== window.oldCalcController')
     p.goto(url)
     assert p.evaluate("caches.open('fixture-sibling-worker').then(c=>c.match('/unrelated')).then(r=>r.text())")=='keep'
     assert p.evaluate("JSON.parse(localStorage.getItem('anesth_pts_v1'))[0].name")=='Учебный пациент'
     assert p.evaluate("localStorage.getItem('anesth_notes')")=='Учебная заметка не должна измениться'
     expect(p.locator('#pt-1')).to_contain_text('78 кг')
+    expect(p.locator('#p-patient')).to_have_class('panel on')
+    p.locator('#nav [data-tab=dose]').click()
     p.locator('#seg-dose [data-v=bolus]').click();expect(p.locator('#dl-bolus')).to_contain_text('Индукция')
     p.locator('#seg-dose [data-v=em]').click();expect(p.locator('#dl-em')).to_contain_text('Препараты')
     p.locator('#seg-dose [data-v=log]').click();expect(p.locator('#d-log')).to_contain_text('Время анестезии')
@@ -124,12 +126,20 @@ try:
         expect(dose).to_have_attribute('aria-invalid','true')
     dose.fill('0');expect(rate).to_have_value('0')
     p.click('#vs-clear');expect(p.locator('#vs-drug')).to_have_value('')
+    fresh=b.new_context(**pw.devices['iPhone 13'])
+    fresh_page=fresh.new_page()
+    fresh_page.goto(url)
+    expect(fresh_page.locator('#p-patient')).to_have_class('panel on')
+    fresh.close()
+    assert p.evaluate("JSON.parse(localStorage.getItem('anesth_state_v2')).tab")== 'dose'
     server.shutdown();server.server_close()
     p=ctx.new_page();p.on('pageerror',lambda e:errors.append(str(e)));p.goto(url)
+    expect(p.locator('#p-patient')).to_have_class('panel on')
+    p.locator('#nav [data-tab=dose]').click()
     p.locator('#seg-dose [data-v=vaso]').click();p.select_option('#vs-drug','vaso')
     p.fill('#vs-amount','25');p.fill('#vs-volume','50');p.fill('#vs-dose','0,03')
     expect(p.locator('#vs-rate')).to_have_value('3,6')
     assert not errors,errors
-    print('Calc mobile WebKit: two-way dose, absolute units, fixed vasopressin, guards, clear, saved notes/patient, sibling cache, same-address update and offline OK')
+    print('Calc mobile WebKit: two-way dose, absolute units, fixed vasopressin, guards, clear, saved notes/patient, sibling cache, fresh / upgraded / offline patient tab startup, navigation and same-address update OK')
 finally:
  server.shutdown()
