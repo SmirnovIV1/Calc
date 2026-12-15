@@ -1683,7 +1683,7 @@ VS_FIELDS.forEach(k=>$('vs-'+k).addEventListener('input',()=>{
 vsOptions();vsPaint();
 
 /* ---------- init ---------- */
-applyTheme(); syncFields(); go(S.tab); render();
+applyTheme(); syncFields(); go('patient'); render();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(() => {});
 })();
 </script>
