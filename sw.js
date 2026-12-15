@@ -1,4 +1,4 @@
-const CACHE = 'anesth-calc-v4';
+const CACHE = 'anesth-calc-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -9,30 +9,28 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(path => new Request(new URL(path, self.registration.scope), { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => /^anesth-calc-v\d+$/.test(k) && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
-// Сначала кэш (мгновенно и оффлайн), параллельно обновляем его из сети —
-// новая версия подхватится при следующем открытии.
+// Cache only this app's shell; leave sibling applications and requests alone.
+const SHELL_PATHS = new Set(ASSETS.map(path => new URL(path, self.registration.scope).pathname));
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
-  e.respondWith(
-    caches.open(CACHE).then(cache =>
-      cache.match(e.request, { ignoreSearch: true }).then(hit => {
-        const net = fetch(e.request).then(res => {
-          if (res && res.ok) cache.put(e.request, res.clone());
-          return res;
-        }).catch(() => hit || cache.match('./index.html'));
-        return hit || net;
-      })
-    )
-  );
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL_PATHS.has(url.pathname)) return;
+  const key = new URL(url.pathname, url.origin).href;
+  const cache = caches.open(CACHE);
+  const network = fetch(e.request).then(response => ({
+    response, copy: response.ok ? response.clone() : null
+  })).catch(() => null);
+  e.waitUntil(Promise.all([cache,network]).then(([c,n]) => n?.copy && c.put(key,n.copy)).catch(() => {}));
+  e.respondWith(cache.then(c => c.match(key)).catch(() => null)
+    .then(hit => hit || network.then(n => n?.response || Response.error())));
 });
