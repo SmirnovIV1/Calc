@@ -1,4 +1,4 @@
-const CACHE = 'anesth-calc-v5';
+const CACHE = 'anesth-calc-v6';
 const ASSETS = [
   './',
   './index.html',

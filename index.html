@@ -320,9 +320,16 @@ summary .sum-val { white-space: nowrap; }
   #d-vaso .vs-select { padding-inline-start:8px; padding-inline-end:27px; }
   #d-vaso .vs-choice svg { inset-inline-end:7px; width:13px; }
 }
-#d-vaso #vs-direction { margin:12px 0; height:auto; min-height:44px; }
-#vs-result .tile { overflow-wrap:anywhere; }
-#vs-result .tv { white-space:normal; }
+#vs-fields { margin-top:12px; }
+#vs-transfer { margin-top:14px; padding-top:14px; border-top:1px solid var(--line); display:grid; gap:12px; }
+#vs-transfer .vs-calculated .fi { background:var(--accent-soft); border-color:var(--accent-soft); }
+#vs-transfer .vs-calculated input { color:var(--accent); }
+#vs-transfer .vs-role { color:var(--muted); font-size:.72rem; margin-inline-start:5px; }
+#vs-transfer .vs-calculated .vs-role { color:var(--accent); }
+#vs-weight-from { display:block; margin-top:4px; color:var(--muted); font-size:.72rem; line-height:1.3; }
+#vs-weight-copy { margin-top:5px; min-height:32px; padding:2px 6px; font-size:.73rem; }
+#vs-result { margin-top:9px; }
+#vs-result .sr-only { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
 .vs-refs summary { cursor:pointer; color:var(--muted); font-size:.85rem; }
 </style>
 </head>
@@ -462,19 +469,20 @@ summary .sum-val { white-space: nowrap; }
           </select><svg aria-hidden="true" focusable="false" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></div></div>
         </div>
         <div id="vs-config" hidden>
-          <div class="seg plain" id="vs-direction" role="group" aria-label="Направление пересчёта">
-            <button type="button" data-vs-dir="rate" aria-pressed="true" class="on">Доза → мл/ч</button><button type="button" data-vs-dir="dose" aria-pressed="false">мл/ч → доза</button>
-          </div>
           <div class="fields" id="vs-fields">
             <div class="fld" id="vs-units-wrap"><label for="vs-units">Единицы дозы</label><div class="fi vs-choice"><select class="vs-select" id="vs-units"></select><svg aria-hidden="true" focusable="false" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></div></div>
-            <div class="fld" id="vs-weight-wrap"><label for="vs-weight">Масса для расчёта</label><div class="fi"><input id="vs-weight" type="text" inputmode="decimal" autocomplete="off" maxlength="24"><span class="fu">кг</span></div></div>
+            <div class="fld" id="vs-weight-wrap"><label for="vs-weight">Масса для расчёта</label><div class="fi"><input id="vs-weight" type="text" inputmode="decimal" autocomplete="off" maxlength="24" aria-describedby="vs-weight-from"><span class="fu">кг</span></div><small id="vs-weight-from"></small><button type="button" class="btn sm" id="vs-weight-copy" hidden>Вернуть массу пациента</button></div>
             <div class="fld wide"><label for="vs-prep">Как указана концентрация</label><div class="fi vs-choice"><select class="vs-select" id="vs-prep"><option value="mix">Количество + объём</option><option value="conc">Готовая концентрация</option></select><svg aria-hidden="true" focusable="false" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></div></div>
             <div class="fld" id="vs-amount-wrap"><label for="vs-amount">Количество препарата</label><div class="fi"><input id="vs-amount" type="text" inputmode="decimal" autocomplete="off" maxlength="24"><span class="fu" id="vs-amount-u"></span></div></div>
             <div class="fld" id="vs-volume-wrap"><label for="vs-volume">Итоговый объём</label><div class="fi"><input id="vs-volume" type="text" inputmode="decimal" autocomplete="off" maxlength="24"><span class="fu">мл</span></div></div>
             <div class="fld wide" id="vs-conc-wrap" hidden><label for="vs-conc">Концентрация готового раствора</label><div class="fi"><input id="vs-conc" type="text" inputmode="decimal" autocomplete="off" maxlength="24"></div></div>
             <div class="fld wide" id="vs-conc-unit-wrap" hidden><label for="vs-conc-unit">Единицы концентрации</label><div class="fi vs-choice"><select class="vs-select" id="vs-conc-unit"></select><svg aria-hidden="true" focusable="false" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></div></div>
             <p class="hint wide" style="margin:0" id="vs-basis" hidden>Норадреналин: вводите массу основания с этикетки, не массу соли.</p>
-            <div class="fld wide"><label for="vs-value" id="vs-value-label">Назначенная доза</label><div class="fi"><input id="vs-value" type="text" inputmode="decimal" autocomplete="off" maxlength="24"><span class="fu" id="vs-value-u"></span></div></div>
+          </div>
+          <div id="vs-transfer" aria-describedby="vs-transfer-hint">
+            <p class="hint" id="vs-transfer-hint" style="margin:0">Введите дозу или скорость. Второе поле рассчитается автоматически.</p>
+            <div class="fld" id="vs-dose-wrap"><label for="vs-dose"><span id="vs-dose-label">Назначенная доза</span> <span class="vs-role" id="vs-dose-role"></span></label><div class="fi"><input id="vs-dose" type="text" inputmode="decimal" autocomplete="off" maxlength="24"><span class="fu" id="vs-dose-u"></span></div></div>
+            <div class="fld" id="vs-rate-wrap"><label for="vs-rate">Скорость насоса <span class="vs-role" id="vs-rate-role"></span></label><div class="fi"><input id="vs-rate" type="text" inputmode="decimal" autocomplete="off" maxlength="24"><span class="fu">мл/ч</span></div></div>
           </div>
           <div id="vs-result" aria-live="polite"></div>
         </div>
@@ -1088,6 +1096,7 @@ document.querySelectorAll('[data-f]').forEach(el => {
     const v = parse(inp.value), ok = v === null ? !!f.opt : Number.isFinite(v) && v >= f.min && v <= f.max;
     el.classList.toggle('bad', !ok && inp.value.trim() !== '');
     S[k] = ok ? v : (f.opt && v === null ? null : NaN);
+    if (k === 'weight') vsPatientMassInvalid = !ok;
     if (ok) { save(); onField(k); } render();
   });
   inp.addEventListener('focus', () => setTimeout(() => inp.select(), 0));
@@ -1095,6 +1104,7 @@ document.querySelectorAll('[data-f]').forEach(el => {
   inp.addEventListener('blur', () => { if (!f.opt && !Number.isFinite(S[k])) { setField(k, DEF[k]); save(); render(); } });
   const bump = d => {
     const dec = (String(f.step).split('.')[1] || '').length, base = Number.isFinite(S[k]) && S[k] != null ? S[k] : (f.opt ? (f.start != null ? f.start : k === 'pplat' ? 20 : Math.round(macNow().mac * 10) / 10) - d * f.step : DEF[k]);
+    if (k === 'weight') vsPatientMassInvalid = false;
     setField(k, clamp(+(Math.round((base + d * f.step) / f.step) * f.step).toFixed(dec), f.min, f.max)); save(); onField(k); render();
   };
   el.querySelectorAll('.st').forEach(b => {
@@ -1159,7 +1169,7 @@ function toast(text, undo) {
 $('btn-reset').onclick = () => {
   const old = { S: Object.assign({}, S), log: cloneLog() };
   const apply = () => { syncFields(); paints.forEach(p => p()); save(); saveLog(); render(); };
-  Object.assign(S, PATIENT, CASE); LOG = LOGD(); clearVaso();
+  Object.assign(S, PATIENT, CASE); LOG = LOGD(); vsPatientMassInvalid=false; clearVaso();
   apply();
   toast(old.log.entries.length ? 'Новый пациент: поля и журнал сброшены' : 'Поля сброшены — новый пациент', () => { Object.assign(S, old.S); LOG = old.log; apply(); });
 };
@@ -1309,7 +1319,8 @@ function renderDoseArea() {
     html('t-defib', B.age < 12
       ? T('Первый разряд — 2 Дж/кг', nf(2 * w, 0), 'Дж', { hl: 1 }) + T('Повторные — 4 Дж/кг', nf(4 * w, 0), 'Дж')
       : T('Взрослые', 'по прибору', '', { full: 1, s: 'Бифазный разряд обычно 120–200 Дж — по инструкции дефибриллятора' }));
-  } else renderLog();
+  } else if (S.doseTab === 'vaso') vsPaint();
+  else renderLog();
   if (curDrug) renderDrug();
 }
 
@@ -1469,7 +1480,7 @@ function openPt(i) {
   const p = PTS[i]; if (!p) return;
   const old = { S: Object.assign({}, S), log: cloneLog() };
   const apply = () => { syncFields(); paints.forEach(q => q()); save(); saveLog(); render(); };
-  clearVaso();
+  vsPatientMassInvalid=false; clearVaso();
   SNAP_KEYS.forEach(k => { if (p.S[k] !== undefined) S[k] = p.S[k]; });
   LOG = Object.assign(LOGD(), JSON.parse(JSON.stringify(p.log || {})));
   apply();
@@ -1580,12 +1591,34 @@ function renderMore(B) { renderRisk(B); renderApnea(B); renderLytes(B); renderPe
 paints.push(seg('seg-dose', 'doseTab'), seg('seg-fe', 'preFe', null, true), seg('seg-vk', 'vo2k', null, true));
 
 /* ---------- infusion dose ↔ pump rate ---------- */
-const VS_FIELDS=['weight','amount','volume','conc','value'];
+const VS_FIELDS=['weight','amount','volume','conc','dose','rate'];
 const VS_MASS=[['kgmin','мкг/кг/мин',true,60],['min','мкг/мин',false,60]];
 const VS_FIXED=[['min','ЕД/мин',false,60],['hr','ЕД/ч',false,1]];
 const VS_NORM = new Intl.NumberFormat('ru-RU',{useGrouping:false,maximumSignificantDigits:8});
 const vsFmt = n => n>0 && (n<0.000001 || n>1e9) ? n.toExponential(6).replace('.',',') : VS_NORM.format(n);
-let vsDir='rate';
+let vsSource=null, vsManualWeight=false, vsLastPatientWeight=S.weight, vsPatientMassInvalid=false, vsLastMassInvalid=false;
+function vsFollowMass() {
+  if (!Object.is(vsLastPatientWeight,S.weight) || vsPatientMassInvalid!==vsLastMassInvalid) vsManualWeight=false;
+  vsLastPatientWeight=S.weight;vsLastMassInvalid=vsPatientMassInvalid;
+  if (!vsManualWeight) $('vs-weight').value=!vsPatientMassInvalid && Number.isFinite(S.weight) && S.weight>0 ? String(S.weight).replace('.',',') : '';
+  $('vs-weight-copy').hidden=!vsManualWeight;
+  $('vs-weight-from').textContent=vsManualWeight ? 'Изменено только для вазопрессоров' :
+    $('vs-weight').value ? 'Из раздела «Пациент»' : 'Масса пациента не подтверждена';
+}
+function vsMarkFields() {
+  $('vs-dose-label').textContent=vsSource==='rate'?'Расчётная доза':'Назначенная доза';
+  for (const key of ['dose','rate']) {
+    const isSource=key===vsSource, calculated=vsSource!==null&&!isSource, input=$('vs-'+key);
+    input.placeholder='—';
+    $('vs-'+key+'-wrap').classList.toggle('vs-calculated',calculated);
+    $('vs-'+key+'-role').textContent=vsSource===null?'':isSource?'· Ввод':'· Расчёт';
+    if (!isSource) {
+      input.value='';
+      input.removeAttribute('aria-invalid');
+      input.closest('.fld').classList.remove('bad');
+    }
+  }
+}
 function vsNum(key,zeroAllowed=false) {
   const field=$('vs-'+key), text=field.value.trim();
   const n=/^(?:[0-9]+(?:[.,][0-9]+)?|[.,][0-9]+)$/.test(text) ? +text.replace(',','.') : NaN;
@@ -1599,30 +1632,31 @@ function vsPaint() {
   $('vs-config').hidden=!configured;
   if (!configured) return;
   const modes=fixed?VS_FIXED:VS_MASS, mode=modes.find(x=>x[0]===$('vs-units').value) || modes[0];
-  const direct=$('vs-prep').value==='conc', onRate=vsDir==='rate';
+  const direct=$('vs-prep').value==='conc', onRate=vsSource==='dose';
   $('vs-weight-wrap').hidden=!mode[2];
   $('vs-units-wrap').classList.toggle('wide',!mode[2]);
+  if(mode[2]) vsFollowMass();
+  vsMarkFields();
   $('vs-amount-wrap').hidden=$('vs-volume-wrap').hidden=direct;
   $('vs-conc-wrap').hidden=$('vs-conc-unit-wrap').hidden=!direct;
   $('vs-basis').hidden=drug!=='ne';
   $('vs-amount-u').textContent=fixed?'ЕД':'мг';
-  $('vs-value-label').textContent=onRate?'Назначенная доза':'Скорость насоса';
-  $('vs-value-u').textContent=onRate?mode[1]:'мл/ч';
-  $('vs-direction').querySelectorAll('button').forEach(b=>{
-    const yes=b.dataset.vsDir===vsDir;b.classList.toggle('on',yes);b.setAttribute('aria-pressed',String(yes));
-  });
-  const w=mode[2]?vsNum('weight'):1, v=vsNum('value',true);
+  $('vs-dose-u').textContent=mode[1];
+  const w=mode[2]?vsNum('weight'):1, v=vsSource===null?null:vsNum(vsSource,true);
   const a=direct?null:vsNum('amount'), volume=direct?null:vsNum('volume'), dc=direct?vsNum('conc'):null;
   const scalar=$('vs-conc-unit').value==='mg'?1000:1;
   const c=direct ? (dc===null?null:dc*scalar) : (a===null || volume===null?null:a*(fixed?1:1000)/volume);
   const msg=t=>$('vs-result').innerHTML='<p class="hint">'+t+'</p>';
-  if (!(w>0)||!(c>0)||v===null||!Number.isFinite(c)) return msg('Введите корректную концентрацию и значение для пересчёта. Ноль допустим только для дозы или скорости.');
+  if (!(w>0)) return msg('Укажите положительную массу для расчёта.');
+  if (!(c>0)||v===null||!Number.isFinite(c)) return msg('Введите корректную концентрацию и значение для пересчёта. Ноль допустим только для дозы или скорости.');
   const factor=w*mode[3], r=onRate?v*(factor/c):v*(c/factor);
   if (!(factor>0) || !Number.isFinite(factor) || !Number.isFinite(r) || (v>0 && !(r>0))) return msg('Результат не представим. Сверьте введённые числа и единицы.');
   const f=(mode[2]?vsFmt(w)+' × ':'')+mode[3];
   const formula=onRate?`${vsFmt(v)} × ${f} ÷ ${vsFmt(c)}`:`${vsFmt(v)} × ${vsFmt(c)} ÷ (${f})`;
-  $('vs-result').innerHTML='<div class="tiles">'+T(onRate?'Скорость насоса':'Расчётная доза',`<span id="vs-output">${vsFmt(r)}</span>`,onRate?'мл/ч':mode[1],{hl:1,full:1})+
-    '</div><p class="hint">Концентрация: '+vsFmt(c)+' '+(fixed?'ЕД/мл':'мкг/мл')+' · '+formula+'. Сверьте единицы назначения, этикетку раствора и округление на насосе.</p>';
+  $(onRate?'vs-rate':'vs-dose').value=vsFmt(r);
+  $('vs-result').innerHTML='<p class="hint"><span id="vs-output" class="sr-only"></span>Концентрация: '+vsFmt(c)+' '+(fixed?'ЕД/мл':'мкг/мл')+' · '+formula+'. Сверьте единицы назначения, этикетку раствора и округление на насосе.</p>';
+  $('vs-output').textContent='Результат: '+vsFmt(r)+' '+(onRate?'мл/ч':mode[1])+'. ';
+
 }
 function vsOptions() {
   const fixed=$('vs-drug').value==='vaso';
@@ -1633,18 +1667,19 @@ function vsClearFields(keys=VS_FIELDS) {
   keys.forEach(k=>{const el=$('vs-'+k); el.value='';el.removeAttribute('aria-invalid');el.closest('.fld').classList.remove('bad');});
 }
 function clearVaso() {
-  vsClearFields();$('vs-drug').value='';$('vs-prep').value='mix';vsDir='rate';vsOptions();vsPaint();
+  vsManualWeight=false;vsClearFields();$('vs-drug').value='';$('vs-prep').value='mix';vsSource=null;vsOptions();vsPaint();
 }
 $('vs-clear').onclick=clearVaso;
-$('vs-drug').onchange=()=>{vsClearFields();$('vs-prep').value='mix';vsOptions();vsPaint();};
+$('vs-drug').onchange=()=>{vsSource=null;vsManualWeight=false;vsClearFields();$('vs-prep').value='mix';vsOptions();vsPaint();};
 $('vs-prep').onchange=()=>{vsClearFields(['amount','volume','conc']);vsPaint();};
 $('vs-conc-unit').onchange=()=>{vsClearFields(['conc']);vsPaint();};
-$('vs-units').onchange=()=>{vsClearFields(['value','weight']);vsPaint();};
-$('vs-direction').onclick=e=>{
-  const b=e.target.closest('button[data-vs-dir]');if(!b||vsDir===b.dataset.vsDir)return;
-  vsDir=b.dataset.vsDir;vsClearFields(['value']);vsPaint();
-};
-VS_FIELDS.forEach(k=>document.getElementById('vs-'+k).addEventListener('input',vsPaint));
+$('vs-units').onchange=()=>{vsSource=null;vsClearFields(['dose','rate']);vsPaint();};
+$('vs-weight-copy').onclick=()=>{vsManualWeight=false;vsPaint();};
+VS_FIELDS.forEach(k=>$('vs-'+k).addEventListener('input',()=>{
+  if(k==='weight')vsManualWeight=true;
+  if(k==='dose'||k==='rate')vsSource=k;
+  vsPaint();
+}));
 vsOptions();vsPaint();
 
 /* ---------- init ---------- */
