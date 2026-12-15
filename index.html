@@ -299,6 +299,31 @@ summary .sum-val.ok { color: var(--ok); } summary .sum-val.warn { color: var(--w
 summary .sum-val { white-space: nowrap; }
 .asa { display: grid; grid-template-columns: repeat(6, 1fr); height: auto; }
 .asa button { height: 40px; }
+/* Infusion arithmetic stays separate from bolus reference doses. */
+#seg-dose { display:grid; grid-template-columns:minmax(0,1.19fr) minmax(0,.82fr) minmax(0,1.15fr) minmax(0,.84fr); }
+#seg-dose button { padding:2px; min-width:0; font-size:clamp(.64rem,2.9vw,.86rem); overflow-wrap:normal; }
+#d-vaso .fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+#d-vaso .fields [hidden], #d-vaso [hidden] { display:none !important; }
+#d-vaso .vs-choice { position:relative; }
+#d-vaso .vs-select {
+  appearance:none; -webkit-appearance:none; flex:1; min-width:0; width:100%; min-height:44px;
+  padding:0 34px 0 11px; border:0; border-radius:0; outline:0; background:transparent;
+  font:inherit; font-size:16px; font-weight:600; color:var(--text); cursor:pointer; text-overflow:ellipsis;
+}
+#d-vaso .vs-choice svg {
+  position:absolute; inset-inline-end:10px; align-self:center; width:15px; height:15px;
+  color:var(--muted); pointer-events:none; fill:none; stroke:currentColor; stroke-width:1.55;
+  stroke-linecap:round; stroke-linejoin:round;
+}
+#d-vaso .vs-choice:focus-within { outline:2px solid var(--accent); outline-offset:2px; }
+@media (max-width:359px) {
+  #d-vaso .vs-select { padding-inline-start:8px; padding-inline-end:27px; }
+  #d-vaso .vs-choice svg { inset-inline-end:7px; width:13px; }
+}
+#d-vaso #vs-direction { margin:12px 0; height:auto; min-height:44px; }
+#vs-result .tile { overflow-wrap:anywhere; }
+#vs-result .tv { white-space:normal; }
+.vs-refs summary { cursor:pointer; color:var(--muted); font-size:.85rem; }
 </style>
 </head>
 <body>
@@ -423,8 +448,43 @@ summary .sum-val { white-space: nowrap; }
   <!-- ================= ДОЗЫ ================= -->
   <section class="panel" id="p-dose">
     <h1>Дозы</h1>
-    <div class="seg plain" id="seg-dose" style="margin-bottom:12px"><button data-v="bolus">Болюсы</button><button data-v="em">Экстренные</button><button data-v="log">Журнал</button></div>
+    <div class="seg plain" id="seg-dose" style="margin-bottom:12px"><button data-v="vaso">Вазопрессоры</button><button data-v="bolus">Болюсы</button><button data-v="em">Экстренные</button><button data-v="log">Журнал</button></div>
     <div id="due"></div>
+    <div id="d-vaso" hidden>
+      <div class="card">
+        <h2>Вазопрессоры и кардиотоники</h2>
+        <p class="hint" style="margin:0 0 8px">Пересчёт назначенной инфузии. Не подбор дозы.</p>
+        <div class="fields">
+          <div class="fld wide"><label for="vs-drug">Препарат</label><div class="fi vs-choice"><select class="vs-select" id="vs-drug">
+            <option value="">Выберите препарат</option><option value="ne">Норадреналин</option><option value="epi">Адреналин</option>
+            <option value="dopa">Допамин</option><option value="dobu">Добутамин</option><option value="phe">Фенилэфрин</option>
+            <option value="mil">Милринон</option><option value="levo">Левосимендан</option><option value="vaso">Вазопрессин</option>
+          </select><svg aria-hidden="true" focusable="false" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></div></div>
+        </div>
+        <div id="vs-config" hidden>
+          <div class="seg plain" id="vs-direction" role="group" aria-label="Направление пересчёта">
+            <button type="button" data-vs-dir="rate" aria-pressed="true" class="on">Доза → мл/ч</button><button type="button" data-vs-dir="dose" aria-pressed="false">мл/ч → доза</button>
+          </div>
+          <div class="fields" id="vs-fields">
+            <div class="fld" id="vs-units-wrap"><label for="vs-units">Единицы дозы</label><div class="fi vs-choice"><select class="vs-select" id="vs-units"></select><svg aria-hidden="true" focusable="false" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></div></div>
+            <div class="fld" id="vs-weight-wrap"><label for="vs-weight">Масса для расчёта</label><div class="fi"><input id="vs-weight" type="text" inputmode="decimal" autocomplete="off" maxlength="24"><span class="fu">кг</span></div></div>
+            <div class="fld wide"><label for="vs-prep">Как указана концентрация</label><div class="fi vs-choice"><select class="vs-select" id="vs-prep"><option value="mix">Количество + объём</option><option value="conc">Готовая концентрация</option></select><svg aria-hidden="true" focusable="false" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></div></div>
+            <div class="fld" id="vs-amount-wrap"><label for="vs-amount">Количество препарата</label><div class="fi"><input id="vs-amount" type="text" inputmode="decimal" autocomplete="off" maxlength="24"><span class="fu" id="vs-amount-u"></span></div></div>
+            <div class="fld" id="vs-volume-wrap"><label for="vs-volume">Итоговый объём</label><div class="fi"><input id="vs-volume" type="text" inputmode="decimal" autocomplete="off" maxlength="24"><span class="fu">мл</span></div></div>
+            <div class="fld wide" id="vs-conc-wrap" hidden><label for="vs-conc">Концентрация готового раствора</label><div class="fi"><input id="vs-conc" type="text" inputmode="decimal" autocomplete="off" maxlength="24"></div></div>
+            <div class="fld wide" id="vs-conc-unit-wrap" hidden><label for="vs-conc-unit">Единицы концентрации</label><div class="fi vs-choice"><select class="vs-select" id="vs-conc-unit"></select><svg aria-hidden="true" focusable="false" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></div></div>
+            <p class="hint wide" style="margin:0" id="vs-basis" hidden>Норадреналин: вводите массу основания с этикетки, не массу соли.</p>
+            <div class="fld wide"><label for="vs-value" id="vs-value-label">Назначенная доза</label><div class="fi"><input id="vs-value" type="text" inputmode="decimal" autocomplete="off" maxlength="24"><span class="fu" id="vs-value-u"></span></div></div>
+          </div>
+          <div id="vs-result" aria-live="polite"></div>
+        </div>
+        <div class="row"><button id="vs-clear" class="btn" type="button">Очистить расчёт</button></div>
+        <details class="vs-refs"><summary>Обозначения единиц</summary>
+          <p class="hint"><a href="https://labeling.pfizer.com/ShowLabeling.aspx?id=20428" target="_blank" rel="noopener noreferrer">Норадреналин: масса основания (инструкция LEVOPHED)</a> ·
+          <a href="https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=04e0c406-6b49-4c0b-abc5-9a1a75532485" target="_blank" rel="noopener noreferrer">Вазопрессин: единицы (инструкция DailyMed)</a>.</p>
+        </details>
+      </div>
+    </div>
     <div id="d-bolus">
       <p class="hint" style="margin:0 2px 10px" id="d-mass"></p>
       <div class="note">Справочные дозы. Сверяйте с протоколом отделения и инструкцией препарата — диапазоны и концентрации можно править в карточке препарата.</div>
@@ -1099,7 +1159,7 @@ function toast(text, undo) {
 $('btn-reset').onclick = () => {
   const old = { S: Object.assign({}, S), log: cloneLog() };
   const apply = () => { syncFields(); paints.forEach(p => p()); save(); saveLog(); render(); };
-  Object.assign(S, PATIENT, CASE); LOG = LOGD();
+  Object.assign(S, PATIENT, CASE); LOG = LOGD(); clearVaso();
   apply();
   toast(old.log.entries.length ? 'Новый пациент: поля и журнал сброшены' : 'Поля сброшены — новый пациент', () => { Object.assign(S, old.S); LOG = old.log; apply(); });
 };
@@ -1238,7 +1298,7 @@ function renderDoseArea() {
   const due = dueList();
   $('due').innerHTML = due.map(x => `<div class="note due"><span><b>${esc(x.d.name)}</b>: прошло ${Math.floor(x.mins)} мин (повтор обычно через ~${fa(x.rep)}).</span><button data-snooze="${x.d.id}" aria-label="Скрыть напоминание">×</button></div>`).join('');
   document.querySelector('#nav [data-tab="dose"]').classList.toggle('dot', due.length > 0);
-  ['bolus', 'em', 'log'].forEach(k => { $('d-' + k).hidden = S.doseTab !== k; });
+  ['bolus', 'em', 'vaso', 'log'].forEach(k => { $('d-' + k).hidden = S.doseTab !== k; });
   if (S.doseTab === 'bolus') {
     $('d-mass').textContent = B.adult ? `Расчёт на: факт. ${nf(B.w, 1)} кг · ABW ${nf(B.abw, 1)} · IBW ${nf(Math.min(B.w, B.ibw), 1)} · FFM ${nf(B.ffm, 1)} кг` : `Расчёт на фактическую массу ${nf(B.w, 1)} кг`;
     html('dl-bolus', [['ind', 'Индукция и анальгезия'], ['adj', 'Профилактика и адъюванты'], ['nmb', 'Миорелаксанты и реверсия']].map(([g, t]) =>
@@ -1409,6 +1469,7 @@ function openPt(i) {
   const p = PTS[i]; if (!p) return;
   const old = { S: Object.assign({}, S), log: cloneLog() };
   const apply = () => { syncFields(); paints.forEach(q => q()); save(); saveLog(); render(); };
+  clearVaso();
   SNAP_KEYS.forEach(k => { if (p.S[k] !== undefined) S[k] = p.S[k]; });
   LOG = Object.assign(LOGD(), JSON.parse(JSON.stringify(p.log || {})));
   apply();
@@ -1517,6 +1578,74 @@ $('asa-e').onclick = () => { S.asaE = !S.asaE; save(); render(); };
 
 function renderMore(B) { renderRisk(B); renderApnea(B); renderLytes(B); renderPeds(B); renderPts(); renderDoseArea(); }
 paints.push(seg('seg-dose', 'doseTab'), seg('seg-fe', 'preFe', null, true), seg('seg-vk', 'vo2k', null, true));
+
+/* ---------- infusion dose ↔ pump rate ---------- */
+const VS_FIELDS=['weight','amount','volume','conc','value'];
+const VS_MASS=[['kgmin','мкг/кг/мин',true,60],['min','мкг/мин',false,60]];
+const VS_FIXED=[['min','ЕД/мин',false,60],['hr','ЕД/ч',false,1]];
+const VS_NORM = new Intl.NumberFormat('ru-RU',{useGrouping:false,maximumSignificantDigits:8});
+const vsFmt = n => n>0 && (n<0.000001 || n>1e9) ? n.toExponential(6).replace('.',',') : VS_NORM.format(n);
+let vsDir='rate';
+function vsNum(key,zeroAllowed=false) {
+  const field=$('vs-'+key), text=field.value.trim();
+  const n=/^(?:[0-9]+(?:[.,][0-9]+)?|[.,][0-9]+)$/.test(text) ? +text.replace(',','.') : NaN;
+  const valid=Number.isFinite(n) && (n>0 || (zeroAllowed && n===0));
+  field.setAttribute('aria-invalid',String(!!text&&!valid));
+  field.closest('.fld').classList.toggle('bad',!!text&&!valid);
+  return valid?n:null;
+}
+function vsPaint() {
+  const drug=$('vs-drug').value, fixed=drug==='vaso', configured=!!drug;
+  $('vs-config').hidden=!configured;
+  if (!configured) return;
+  const modes=fixed?VS_FIXED:VS_MASS, mode=modes.find(x=>x[0]===$('vs-units').value) || modes[0];
+  const direct=$('vs-prep').value==='conc', onRate=vsDir==='rate';
+  $('vs-weight-wrap').hidden=!mode[2];
+  $('vs-units-wrap').classList.toggle('wide',!mode[2]);
+  $('vs-amount-wrap').hidden=$('vs-volume-wrap').hidden=direct;
+  $('vs-conc-wrap').hidden=$('vs-conc-unit-wrap').hidden=!direct;
+  $('vs-basis').hidden=drug!=='ne';
+  $('vs-amount-u').textContent=fixed?'ЕД':'мг';
+  $('vs-value-label').textContent=onRate?'Назначенная доза':'Скорость насоса';
+  $('vs-value-u').textContent=onRate?mode[1]:'мл/ч';
+  $('vs-direction').querySelectorAll('button').forEach(b=>{
+    const yes=b.dataset.vsDir===vsDir;b.classList.toggle('on',yes);b.setAttribute('aria-pressed',String(yes));
+  });
+  const w=mode[2]?vsNum('weight'):1, v=vsNum('value',true);
+  const a=direct?null:vsNum('amount'), volume=direct?null:vsNum('volume'), dc=direct?vsNum('conc'):null;
+  const scalar=$('vs-conc-unit').value==='mg'?1000:1;
+  const c=direct ? (dc===null?null:dc*scalar) : (a===null || volume===null?null:a*(fixed?1:1000)/volume);
+  const msg=t=>$('vs-result').innerHTML='<p class="hint">'+t+'</p>';
+  if (!(w>0)||!(c>0)||v===null||!Number.isFinite(c)) return msg('Введите корректную концентрацию и значение для пересчёта. Ноль допустим только для дозы или скорости.');
+  const factor=w*mode[3], r=onRate?v*(factor/c):v*(c/factor);
+  if (!(factor>0) || !Number.isFinite(factor) || !Number.isFinite(r) || (v>0 && !(r>0))) return msg('Результат не представим. Сверьте введённые числа и единицы.');
+  const f=(mode[2]?vsFmt(w)+' × ':'')+mode[3];
+  const formula=onRate?`${vsFmt(v)} × ${f} ÷ ${vsFmt(c)}`:`${vsFmt(v)} × ${vsFmt(c)} ÷ (${f})`;
+  $('vs-result').innerHTML='<div class="tiles">'+T(onRate?'Скорость насоса':'Расчётная доза',`<span id="vs-output">${vsFmt(r)}</span>`,onRate?'мл/ч':mode[1],{hl:1,full:1})+
+    '</div><p class="hint">Концентрация: '+vsFmt(c)+' '+(fixed?'ЕД/мл':'мкг/мл')+' · '+formula+'. Сверьте единицы назначения, этикетку раствора и округление на насосе.</p>';
+}
+function vsOptions() {
+  const fixed=$('vs-drug').value==='vaso';
+  $('vs-units').innerHTML=(fixed?VS_FIXED:VS_MASS).map(([v,u])=>`<option value="${v}">${u}</option>`).join('');
+  $('vs-conc-unit').innerHTML=fixed?'<option value="units">ЕД/мл</option>':'<option value="mcg">мкг/мл</option><option value="mg">мг/мл</option>';
+}
+function vsClearFields(keys=VS_FIELDS) {
+  keys.forEach(k=>{const el=$('vs-'+k); el.value='';el.removeAttribute('aria-invalid');el.closest('.fld').classList.remove('bad');});
+}
+function clearVaso() {
+  vsClearFields();$('vs-drug').value='';$('vs-prep').value='mix';vsDir='rate';vsOptions();vsPaint();
+}
+$('vs-clear').onclick=clearVaso;
+$('vs-drug').onchange=()=>{vsClearFields();$('vs-prep').value='mix';vsOptions();vsPaint();};
+$('vs-prep').onchange=()=>{vsClearFields(['amount','volume','conc']);vsPaint();};
+$('vs-conc-unit').onchange=()=>{vsClearFields(['conc']);vsPaint();};
+$('vs-units').onchange=()=>{vsClearFields(['value','weight']);vsPaint();};
+$('vs-direction').onclick=e=>{
+  const b=e.target.closest('button[data-vs-dir]');if(!b||vsDir===b.dataset.vsDir)return;
+  vsDir=b.dataset.vsDir;vsClearFields(['value']);vsPaint();
+};
+VS_FIELDS.forEach(k=>document.getElementById('vs-'+k).addEventListener('input',vsPaint));
+vsOptions();vsPaint();
 
 /* ---------- init ---------- */
 applyTheme(); syncFields(); go(S.tab); render();
