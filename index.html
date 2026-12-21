@@ -1107,8 +1107,15 @@ document.querySelectorAll('[data-f]').forEach(el => {
     if (k === 'weight') vsPatientMassInvalid = false;
     setField(k, clamp(+(Math.round((base + d * f.step) / f.step) * f.step).toFixed(dec), f.min, f.max)); save(); onField(k); render();
   };
+  const singleStep = k === 'age' || k === 'height' || k === 'weight';
   el.querySelectorAll('.st').forEach(b => {
-    let t, iv; const d = +b.dataset.d, stop = () => { clearTimeout(t); clearInterval(iv); };
+    const d = +b.dataset.d;
+    // Patient controls change only on activation; a lost release cannot leave a repeat timer running.
+    if (singleStep) {
+      b.addEventListener('click', () => bump(d));
+      return;
+    }
+    let t, iv; const stop = () => { clearTimeout(t); clearInterval(iv); };
     b.addEventListener('pointerdown', e => { e.preventDefault(); bump(d); t = setTimeout(() => { iv = setInterval(() => bump(d), 70); }, 400); });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
     b.addEventListener('click', e => { if (e.detail === 0) bump(d); });      // клавиатура

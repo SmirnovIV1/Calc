@@ -39,7 +39,7 @@ try:
     p.evaluate('window.oldCalcController = navigator.serviceWorker.controller')
     current=new
     p.evaluate('navigator.serviceWorker.ready.then(r=>r.update())')
-    p.wait_for_function("caches.keys().then(keys=>keys.includes('anesth-calc-v7')&&!keys.includes('anesth-calc-v6'))")
+    p.wait_for_function("caches.keys().then(keys=>keys.includes('anesth-calc-v8')&&!keys.includes('anesth-calc-v6'))")
     p.wait_for_function('navigator.serviceWorker.controller && navigator.serviceWorker.controller !== window.oldCalcController')
     p.goto(url)
     assert p.evaluate("caches.open('fixture-sibling-worker').then(c=>c.match('/unrelated')).then(r=>r.text())")=='keep'
